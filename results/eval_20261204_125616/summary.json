@@ -1,0 +1,41 @@
+{
+  "agent": {
+    "runs": 6,
+    "visible_pass": 6,
+    "heldout_pass": 6,
+    "errors": 0,
+    "mean_llm_turns": 3.0,
+    "mean_sim_runs": 2.0,
+    "mean_probes": 0.0,
+    "mean_input_tokens": 11441.33,
+    "mean_output_tokens": 726.0,
+    "mean_wall_s": 7.76,
+    "total_cost_usd": 0.1809
+  },
+  "agent-nowave": {
+    "runs": 6,
+    "visible_pass": 6,
+    "heldout_pass": 6,
+    "errors": 0,
+    "mean_llm_turns": 3.0,
+    "mean_sim_runs": 2.0,
+    "mean_probes": 0.0,
+    "mean_input_tokens": 9783.17,
+    "mean_output_tokens": 759.67,
+    "mean_wall_s": 8.7,
+    "total_cost_usd": 0.163
+  },
+  "baseline": {
+    "runs": 6,
+    "visible_pass": 6,
+    "heldout_pass": 6,
+    "errors": 0,
+    "mean_llm_turns": 1.0,
+    "mean_sim_runs": 0.0,
+    "mean_probes": 0.0,
+    "mean_input_tokens": 3542.67,
+    "mean_output_tokens": 438.83,
+    "mean_wall_s": 4.2,
+    "total_cost_usd": 0.0688
+  }
+}

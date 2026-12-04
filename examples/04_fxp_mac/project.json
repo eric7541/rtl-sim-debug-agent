@@ -1,0 +1,9 @@
+{
+  "name": "04_fxp_mac",
+  "rtl": ["rtl/fxp_mac.v"],
+  "tb": ["tb/tb_fxp_mac.v"],
+  "top": "tb",
+  "spec": "spec.md",
+  "sim_args": ["+seed=1", "+n=60"],
+  "heldout_args": [["+seed=11", "+n=600"], ["+seed=12", "+n=600"], ["+seed=13", "+n=600"]]
+}

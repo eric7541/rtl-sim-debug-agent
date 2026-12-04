@@ -1,0 +1,7 @@
+*.vcd
+*.vvp
+__pycache__/
+*.pyc
+rtlagent_results.zip
+.env
+*.key

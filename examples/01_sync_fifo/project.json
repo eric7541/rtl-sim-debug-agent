@@ -1,0 +1,9 @@
+{
+  "name": "01_sync_fifo",
+  "rtl": ["rtl/sync_fifo.v"],
+  "tb": ["tb/tb_sync_fifo.v"],
+  "top": "tb",
+  "spec": "spec.md",
+  "sim_args": ["+seed=1", "+n=400"],
+  "heldout_args": [["+seed=11", "+n=4000"], ["+seed=12", "+n=4000"], ["+seed=13", "+n=4000"]]
+}

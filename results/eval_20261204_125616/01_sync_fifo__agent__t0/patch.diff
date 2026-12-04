@@ -1,0 +1,13 @@
+--- a/rtl/sync_fifo.v
++++ b/rtl/sync_fifo.v
+@@ -43,7 +43,9 @@
+             rd_valid <= do_rd;
+ 
+             // occupancy tracking
+-            if (do_wr)
++            if (do_wr && do_rd)
++                count <= count;
++            else if (do_wr)
+                 count <= count + 1'b1;
+             else if (do_rd)
+                 count <= count - 1'b1;

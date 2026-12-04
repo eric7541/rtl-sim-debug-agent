@@ -1,0 +1,9 @@
+{
+  "name": "06_sparse_dot_top",
+  "rtl": ["rtl/sparse_dot_top.v", "rtl/score_gate.v", "rtl/dot_acc.v"],
+  "tb": ["tb/tb_sparse_dot_top.v"],
+  "top": "tb",
+  "spec": "spec.md",
+  "sim_args": ["+seed=1", "+n=50"],
+  "heldout_args": [["+seed=11", "+n=500"], ["+seed=12", "+n=500"], ["+seed=13", "+n=500"]]
+}

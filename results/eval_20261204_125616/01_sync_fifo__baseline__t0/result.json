@@ -1,0 +1,53 @@
+{
+  "project": "01_sync_fifo",
+  "mode": "baseline",
+  "model": "claude-sonnet-5-5",
+  "status": "submitted",
+  "verified": true,
+  "heldout_passed": 3,
+  "heldout_total": 3,
+  "steps": 1,
+  "sim_runs": 0,
+  "probes": 0,
+  "edits": 1,
+  "input_tokens": 3219,
+  "output_tokens": 509,
+  "cost_usd": 0.011528,
+  "wall_s": 4.444126605987549,
+  "stop_reason": "patch_applied",
+  "diff": "--- a/rtl/sync_fifo.v\n+++ b/rtl/sync_fifo.v\n@@ -43,9 +43,9 @@\n             rd_valid <= do_rd;\n \n             // occupancy tracking\n-            if (do_wr)\n+            if (do_wr && !do_rd)\n                 count <= count + 1'b1;\n-            else if (do_rd)\n+            else if (do_rd && !do_wr)\n                 count <= count - 1'b1;\n         end\n     end\n",
+  "finish": {
+    "status": "submitted",
+    "root_cause": "count increments on simultaneous accepted read and write instead of staying unchanged, so occupancy drifts and full asserts early."
+  },
+  "initial_verdict": "FAIL",
+  "final_verdict": "PASS",
+  "journal_hits": [],
+  "journal_saved": null,
+  "run_dir": "results/eval_20261204_125616/01_sync_fifo__baseline__t0",
+  "events": [
+    {
+      "type": "initial_sim",
+      "verdict": "FAIL",
+      "output": "VERDICT: FAIL  (wall 0.04s)\n--- simulation output ---\n[FAIL] t=165000 full flag: got 1, expected 0 (model occupancy=5)\n[FAIL] t=175000 full flag: got 1, expected 0 (model occupancy=6)\n[FAIL] t=185000 full flag: got 1, expected 0 (model occupancy=7)\n[FAIL] t=325000 full flag: got 1, expected 0 (model occupancy=7)\n[FAIL] t=345000 full flag: got 1, expected 0 (model occupancy=7)\n[FAIL] t=405000 full flag: got 1, expected 0 (model occupancy=7)\n[FAIL] t=405000 rd_data: got 171, expected 156 (model occupancy=7)\n[FAIL] t=415000 rd_data: got 60, expected 40 (model occupancy=7)\nTEST FAILED (324 errors in 404 checks)\ntb/tb_sync_fifo.v:80: $finish called at 4070000 (1ps)"
+    },
+    {
+      "type": "llm_text",
+      "step": 1,
+      "text": "The count update ignores the case where a read and a write are accepted in the same cycle. The code is `if (do_wr) count+1 else if (do_rd) count-1`. A simultaneous read and write therefore increments `count` when it should leave it unchanged. `count` drifts high, so `full` asserts early.\n\nThe fix is to handle the cases explicitly:\n- If `do_wr` and not `do_rd`, increment `count`.\n- If `do_rd` and not `do_wr`, decrement `count`.\n- If both are accepted, leave `count` unchanged.\n\nI haven't run the simulation. The `rd_data` mismatches in the log are probably a knock-on effect of the same bug. Once `count` is too high, `full` blocks writes that the testbench model accepts, so the data diverges."
+    },
+    {
+      "type": "tool",
+      "step": 1,
+      "name": "edit_file",
+      "input": {
+        "path": "rtl/sync_fifo.v",
+        "old_text": "            if (do_wr)\n                count <= count + 1'b1;\n            else if (do_rd)\n                count <= count - 1'b1;",
+        "new_text": "            if (do_wr && !do_rd)\n                count <= count + 1'b1;\n            else if (do_rd && !do_wr)\n                count <= count - 1'b1;"
+      },
+      "output": "edited rtl/sync_fifo.v (4 line(s) -> 4 line(s))",
+      "is_error": false
+    }
+  ],
+  "heldout_ok": true
+}

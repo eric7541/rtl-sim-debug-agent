@@ -1,0 +1,92 @@
+{
+  "project": "04_fxp_mac",
+  "mode": "agent",
+  "model": "claude-sonnet-5-5",
+  "status": "fixed",
+  "verified": true,
+  "heldout_passed": 3,
+  "heldout_total": 3,
+  "steps": 3,
+  "sim_runs": 2,
+  "probes": 0,
+  "edits": 1,
+  "input_tokens": 10313,
+  "output_tokens": 669,
+  "cost_usd": 0.027316,
+  "wall_s": 7.771887302398682,
+  "stop_reason": "finish",
+  "diff": "--- a/rtl/fxp_mac.v\n+++ b/rtl/fxp_mac.v\n@@ -12,7 +12,7 @@\n     output reg signed [AW-1:0]  out_sum\n );\n     reg  signed [AW-1:0] acc;\n-    wire        [15:0]   prod = a * b;\n+    wire signed [15:0]   prod = a * b;\n     wire signed [AW-1:0] sum  = acc + prod;\n \n     always @(posedge clk or negedge rst_n) begin\n",
+  "finish": {
+    "status": "fixed",
+    "symptom": "out_sum was wrong (too large) for vectors whose sum involved negative products; 54 of 543 checks failed.",
+    "root_cause": "The product wire `prod` was declared unsigned [15:0]. In `acc + prod` it was zero-extended to 24 bits rather than sign-extended, so negative products were added as large positive values (e.g. got 142312 vs expected 11240).",
+    "fix_summary": "Declared prod as `wire signed [15:0]`, so the addition sign-extends it. The simulation then passes all 543 checks.",
+    "bug_class": "signedness",
+    "lesson": "In Verilog, one unsigned operand makes the whole expression unsigned, and narrower operands are zero-extended. Intermediate wires in a signed datapath need an explicit `signed` declaration.",
+    "confidence": "high"
+  },
+  "initial_verdict": "FAIL",
+  "final_verdict": "PASS",
+  "journal_hits": [],
+  "journal_saved": null,
+  "run_dir": "results/eval_20261204_125616/04_fxp_mac__agent__t0",
+  "events": [
+    {
+      "type": "initial_sim",
+      "verdict": "FAIL",
+      "output": "VERDICT: FAIL  (wall 0.03s)\n--- simulation output ---\n[FAIL] t=315000 vector #3 out_sum: got 142312, expected 11240\n[FAIL] t=455000 vector #4 out_sum: got 323526, expected -4154\n[FAIL] t=495000 vector #5 out_sum: got 190196, expected -6412\n[FAIL] t=535000 vector #7 out_sum: got 63031, expected -2505\n[FAIL] t=675000 vector #8 out_sum: got 436375, expected -22377\n[FAIL] t=835000 vector #9 out_sum: got 280480, expected 18336\n[FAIL] t=955000 vector #10 out_sum: got 336948, expected 9268\n[FAIL] t=965000 vector #11 out_sum: got 63328, expected -2208\nTEST FAILED (54 errors in 543 checks)\ntb/tb_fxp_mac.v:72: $finish called at 5460000 (1ps)"
+    },
+    {
+      "type": "tool",
+      "step": 1,
+      "name": "read_file",
+      "input": {
+        "path": "rtl/fxp_mac.v"
+      },
+      "output": "rtl/fxp_mac.v (RTL, editable; lines 1-36 of 36)\n   1  // Signed fixed-point multiply-accumulate (dot product of two streamed vectors).\n   2  module fxp_mac #(\n   3      parameter AW = 24\n   4  ) (\n   5      input                       clk,\n   6      input                       rst_n,\n   7      input                       in_valid,\n   8      input                       in_last,\n   9      input      signed [7:0]     a,\n  10      input      signed [7:0]     b,\n  11      output reg                  out_valid,\n  12      output reg signed [AW-1:0]  out_sum\n  13  );\n  14      reg  signed [AW-1:0] acc;\n  15      wire        [15:0]   prod = a * b;\n  16      wire signed [AW-1:0] sum  = acc + prod;\n  17  \n  18      always @(posedge clk or negedge rst_n) begin\n  19          if (!rst_n) begin\n  20              acc       <= 0;\n  21              out_valid <= 1'b0;\n  22              out_sum   <= 0;\n  23          end else begin\n  24              out_valid <= 1'b0;\n  25              if (in_valid) begin\n  26                  if (in_last) begin\n  27                      out_sum   <= sum;\n  28                      out_valid <= 1'b1;\n  29                      acc       <= 0;\n  30                  end else begin\n  31                      acc <= sum;\n  32                  end\n  33              end\n  34          end\n  35      end\n  36  endmodule",
+      "is_error": false
+    },
+    {
+      "type": "llm_text",
+      "step": 2,
+      "text": "prod is unsigned 16-bit, so it gets zero-extended when added. I'll make it signed."
+    },
+    {
+      "type": "tool",
+      "step": 2,
+      "name": "edit_file",
+      "input": {
+        "path": "rtl/fxp_mac.v",
+        "old_text": "    wire        [15:0]   prod = a * b;",
+        "new_text": "    wire signed [15:0]   prod = a * b;"
+      },
+      "output": "edited rtl/fxp_mac.v (1 line(s) -> 1 line(s))",
+      "is_error": false
+    },
+    {
+      "type": "tool",
+      "step": 2,
+      "name": "run_simulation",
+      "input": {},
+      "output": "VERDICT: PASS  (wall 0.04s)\n--- simulation output ---\nTEST PASSED (543 checks)\ntb/tb_fxp_mac.v:72: $finish called at 5460000 (1ps)",
+      "is_error": false
+    },
+    {
+      "type": "tool",
+      "step": 3,
+      "name": "finish",
+      "input": {
+        "status": "fixed",
+        "symptom": "out_sum was wrong (too large) for vectors whose sum involved negative products; 54 of 543 checks failed.",
+        "root_cause": "The product wire `prod` was declared unsigned [15:0]. In `acc + prod` it was zero-extended to 24 bits rather than sign-extended, so negative products were added as large positive values (e.g. got 142312 vs expected 11240).",
+        "fix_summary": "Declared prod as `wire signed [15:0]`, so the addition sign-extends it. The simulation then passes all 543 checks.",
+        "bug_class": "signedness",
+        "lesson": "In Verilog, one unsigned operand makes the whole expression unsigned, and narrower operands are zero-extended. Intermediate wires in a signed datapath need an explicit `signed` declaration.",
+        "confidence": "high"
+      },
+      "output": "session closed; the harness will now verify the result independently.",
+      "is_error": false
+    }
+  ],
+  "heldout_ok": true
+}

@@ -1,0 +1,9 @@
+{
+  "name": "02_skid_buffer",
+  "rtl": ["rtl/skid_buffer.v"],
+  "tb": ["tb/tb_skid_buffer.v"],
+  "top": "tb",
+  "spec": "spec.md",
+  "sim_args": ["+seed=1", "+n=300"],
+  "heldout_args": [["+seed=11", "+n=3000"], ["+seed=12", "+n=3000"], ["+seed=13", "+n=3000"]]
+}

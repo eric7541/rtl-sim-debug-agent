@@ -1,0 +1,112 @@
+{
+  "project": "06_sparse_dot_top",
+  "mode": "agent",
+  "model": "claude-sonnet-5-5",
+  "status": "fixed",
+  "verified": true,
+  "heldout_passed": 3,
+  "heldout_total": 3,
+  "steps": 3,
+  "sim_runs": 2,
+  "probes": 0,
+  "edits": 1,
+  "input_tokens": 13838,
+  "output_tokens": 914,
+  "cost_usd": 0.036816,
+  "wall_s": 9.563347578048706,
+  "stop_reason": "finish",
+  "diff": "--- a/rtl/sparse_dot_top.v\n+++ b/rtl/sparse_dot_top.v\n@@ -21,10 +21,12 @@\n         .g_valid(g_valid), .g_last(g_last), .g_keep(g_keep));\n \n     // delay line: align operands with the gate decision\n-    reg signed [7:0] a_d1, b_d1;\n+    reg signed [7:0] a_d0, b_d0, a_d1, b_d1;\n     always @(posedge clk) begin\n-        a_d1 <= a;\n-        b_d1 <= b;\n+        a_d0 <= a;\n+        b_d0 <= b;\n+        a_d1 <= a_d0;\n+        b_d1 <= b_d0;\n     end\n \n     wire signed [7:0] a_gated = g_keep ? a_d1 : 8'sd0;\n",
+  "finish": {
+    "status": "fixed",
+    "symptom": "out_sum wrong on many vectors; the products were paired with the wrong keep decisions.",
+    "root_cause": "score_gate latency became 2 cycles in rev B. The a/b delay line in sparse_dot_top was still 1 stage, so g_keep and g_valid/g_last were one cycle later than the a/b operands. I found this by reading the code. I did not probe waveforms.",
+    "fix_summary": "Added a second register stage to the a/b delay line (a_d0/b_d0 feeding a_d1/b_d1). The operands now line up with the 2-cycle gate. The simulation passes, with all 50 vectors checked.",
+    "bug_class": "pipeline-alignment",
+    "lesson": "When a submodule's latency changes, re-check every side-band delay line that has to line up with it. Make the delay depth follow the latency, for example with a parameter.",
+    "confidence": "high"
+  },
+  "initial_verdict": "FAIL",
+  "final_verdict": "PASS",
+  "journal_hits": [],
+  "journal_saved": null,
+  "run_dir": "results/eval_20261204_125616/06_sparse_dot_top__agent__t0",
+  "events": [
+    {
+      "type": "initial_sim",
+      "verdict": "FAIL",
+      "output": "VERDICT: FAIL  (wall 0.05s)\n--- simulation output ---\n[FAIL] t=155000 vector #0 out_sum: got 561, expected -1908\n[FAIL] t=485000 vector #3 out_sum: got -2463, expected 2350\n[FAIL] t=585000 vector #4 out_sum: got -1530, expected -1976\n[FAIL] t=825000 vector #5 out_sum: got -21869, expected -5509\n[FAIL] t=975000 vector #6 out_sum: got 7791, expected -328\n[FAIL] t=1145000 vector #7 out_sum: got -15948, expected 4157\n[FAIL] t=1325000 vector #8 out_sum: got 6454, expected 12874\n[FAIL] t=1375000 vector #9 out_sum: got -13348, expected -11354\nTEST FAILED (46 errors, 50 vectors checked)\ntb/tb_sparse_dot_top.v:98: $finish called at 6630000 (1ps)"
+    },
+    {
+      "type": "tool",
+      "step": 1,
+      "name": "read_file",
+      "input": {
+        "path": "rtl/sparse_dot_top.v"
+      },
+      "output": "rtl/sparse_dot_top.v (RTL, editable; lines 1-51 of 51)\n   1  // Sparse dot product: sum over i of a[i]*b[i] for elements whose attention\n   2  // score passes the threshold. Also reports how many elements were kept.\n   3  module sparse_dot_top (\n   4      input                    clk,\n   5      input                    rst_n,\n   6      input                    in_valid,\n   7      input                    in_last,\n   8      input      signed [7:0]  score,\n   9      input      signed [7:0]  thr,\n  10      input      signed [7:0]  a,\n  11      input      signed [7:0]  b,\n  12      output                   out_valid,\n  13      output     signed [23:0] out_sum,\n  14      output reg [6:0]         out_nnz\n  15  );\n  16      wire g_valid, g_last, g_keep;\n  17  \n  18      score_gate u_gate (\n  19          .clk(clk), .rst_n(rst_n),\n  20          .in_valid(in_valid), .in_last(in_last), .score(score), .thr(thr),\n  21          .g_valid(g_valid), .g_last(g_last), .g_keep(g_keep));\n  22  \n  23      // delay line: align operands with the gate decision\n  24      reg signed [7:0] a_d1, b_d1;\n  25      always @(posedge clk) begin\n  26          a_d1 <= a;\n  27          b_d1 <= b;\n  28      end\n  29  \n  30      wire signed [7:0] a_gated = g_keep ? a_d1 : 8'sd0;\n  31  \n  32      dot_acc u_acc (\n  33          .clk(clk), .rst_n(rst_n),\n  34          .in_valid(g_valid), .in_last(g_last),\n  35          .a(a_gated), .b(b_d1),\n  36          .out_valid(out_valid), .out_sum(out_sum));\n  37  \n  38      // kept-element counter (aligned with out_valid)\n  39      reg [6:0] nnz;\n  40      always @(posedge clk or negedge rst_n) begin\n  41          if (!rst_n) begin\n  42              nnz <= 0; out_nnz <= 0;\n  43          end else if (g_valid) begin\n  44              if (g_last) begin\n  45                  out_nnz <= nnz + {6'd0, g_keep};\n  46                  nnz     <= 0;\n  47              end else\n  48                  nnz <= nnz + {6'd0, g_keep};\n  49          end\n  50      end\n  51  endmodule",
+      "is_error": false
+    },
+    {
+      "type": "tool",
+      "step": 1,
+      "name": "read_file",
+      "input": {
+        "path": "rtl/score_gate.v"
+      },
+      "output": "rtl/score_gate.v (RTL, editable; lines 1-33 of 33)\n   1  // Threshold gate for attention scores.\n   2  // rev B: input register added for timing closure -> total latency is 2 cycles.\n   3  module score_gate (\n   4      input                clk,\n   5      input                rst_n,\n   6      input                in_valid,\n   7      input                in_last,\n   8      input  signed [7:0]  score,\n   9      input  signed [7:0]  thr,\n  10      output reg           g_valid,\n  11      output reg           g_last,\n  12      output reg           g_keep\n  13  );\n  14      reg              v1, l1;\n  15      reg signed [7:0] s1, t1;\n  16  \n  17      always @(posedge clk or negedge rst_n) begin\n  18          if (!rst_n) begin\n  19              v1 <= 1'b0; l1 <= 1'b0; s1 <= 0; t1 <= 0;\n  20              g_valid <= 1'b0; g_last <= 1'b0; g_keep <= 1'b0;\n  21          end else begin\n  22              // stage 1: register inputs\n  23              v1 <= in_valid;\n  24              l1 <= in_last;\n  25              s1 <= score;\n  26              t1 <= thr;\n  27              // stage 2: compare\n  28              g_valid <= v1;\n  29              g_last  <= l1;\n  30              g_keep  <= (s1 >= t1);\n  31          end\n  32      end\n  33  endmodule",
+      "is_error": false
+    },
+    {
+      "type": "tool",
+      "step": 1,
+      "name": "read_file",
+      "input": {
+        "path": "rtl/dot_acc.v"
+      },
+      "output": "rtl/dot_acc.v (RTL, editable; lines 1-31 of 31)\n   1  // Signed multiply-accumulate with end-of-vector flush.\n   2  module dot_acc (\n   3      input                    clk,\n   4      input                    rst_n,\n   5      input                    in_valid,\n   6      input                    in_last,\n   7      input      signed [7:0]  a,\n   8      input      signed [7:0]  b,\n   9      output reg               out_valid,\n  10      output reg signed [23:0] out_sum\n  11  );\n  12      reg  signed [23:0] acc;\n  13      wire signed [15:0] prod = a * b;\n  14      wire signed [23:0] sum  = acc + prod;\n  15  \n  16      always @(posedge clk or negedge rst_n) begin\n  17          if (!rst_n) begin\n  18              acc <= 0; out_valid <= 1'b0; out_sum <= 0;\n  19          end else begin\n  20              out_valid <= 1'b0;\n  21              if (in_valid) begin\n  22                  if (in_last) begin\n  23                      out_sum   <= sum;\n  24                      out_valid <= 1'b1;\n  25                      acc       <= 0;\n  26                  end else\n  27                      acc <= sum;\n  28              end\n  29          end\n  30      end\n  31  endmodule",
+      "is_error": false
+    },
+    {
+      "type": "llm_text",
+      "step": 2,
+      "text": "Operand delay is 1 but gate latency is 2. Add a second delay stage."
+    },
+    {
+      "type": "tool",
+      "step": 2,
+      "name": "edit_file",
+      "input": {
+        "path": "rtl/sparse_dot_top.v",
+        "old_text": "    reg signed [7:0] a_d1, b_d1;\n    always @(posedge clk) begin\n        a_d1 <= a;\n        b_d1 <= b;\n    end",
+        "new_text": "    reg signed [7:0] a_d0, b_d0, a_d1, b_d1;\n    always @(posedge clk) begin\n        a_d0 <= a;\n        b_d0 <= b;\n        a_d1 <= a_d0;\n        b_d1 <= b_d0;\n    end"
+      },
+      "output": "edited rtl/sparse_dot_top.v (5 line(s) -> 7 line(s))",
+      "is_error": false
+    },
+    {
+      "type": "tool",
+      "step": 2,
+      "name": "run_simulation",
+      "input": {},
+      "output": "VERDICT: PASS  (wall 0.05s)\n--- simulation output ---\nTEST PASSED (50 vectors checked)\ntb/tb_sparse_dot_top.v:98: $finish called at 6630000 (1ps)",
+      "is_error": false
+    },
+    {
+      "type": "tool",
+      "step": 3,
+      "name": "finish",
+      "input": {
+        "status": "fixed",
+        "symptom": "out_sum wrong on many vectors; the products were paired with the wrong keep decisions.",
+        "root_cause": "score_gate latency became 2 cycles in rev B. The a/b delay line in sparse_dot_top was still 1 stage, so g_keep and g_valid/g_last were one cycle later than the a/b operands. I found this by reading the code. I did not probe waveforms.",
+        "fix_summary": "Added a second register stage to the a/b delay line (a_d0/b_d0 feeding a_d1/b_d1). The operands now line up with the 2-cycle gate. The simulation passes, with all 50 vectors checked.",
+        "bug_class": "pipeline-alignment",
+        "lesson": "When a submodule's latency changes, re-check every side-band delay line that has to line up with it. Make the delay depth follow the latency, for example with a parameter.",
+        "confidence": "high"
+      },
+      "output": "session closed; the harness will now verify the result independently.",
+      "is_error": false
+    }
+  ],
+  "heldout_ok": true
+}
