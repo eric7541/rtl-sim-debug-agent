@@ -1,0 +1,38 @@
+{
+  "project": "03_sparse_mask",
+  "mode": "baseline",
+  "model": "claude-sonnet-5-5",
+  "status": "no_finish",
+  "verified": false,
+  "heldout_passed": null,
+  "heldout_total": null,
+  "steps": 1,
+  "sim_runs": 0,
+  "probes": 0,
+  "edits": 0,
+  "input_tokens": 3861,
+  "output_tokens": 309,
+  "cost_usd": 0.010812,
+  "wall_s": 3.3350133895874023,
+  "stop_reason": "no_patch",
+  "diff": "",
+  "finish": {},
+  "initial_verdict": "FAIL",
+  "final_verdict": "FAIL",
+  "journal_hits": [],
+  "journal_saved": null,
+  "run_dir": "results/eval_20261204_132148/03_sparse_mask__baseline__t1",
+  "events": [
+    {
+      "type": "initial_sim",
+      "verdict": "FAIL",
+      "output": "VERDICT: FAIL  (wall 0.04s)\n--- simulation output ---\n[FAIL] t=775000 out_keep: got 1, expected 0 (idx=2 score=-47 threshold=1)\n[FAIL] t=785000 out_keep: got 1, expected 0 (idx=3 score=-26 threshold=1)\n[FAIL] t=795000 out_keep: got 1, expected 0 (idx=4 score=-43 threshold=1)\n[FAIL] t=815000 out_keep: got 1, expected 0 (idx=6 score=-33 threshold=1)\n[FAIL] t=815000 row_nnz: got 7, expected 3\n[FAIL] t=835000 out_keep: got 1, expected 0 (idx=0 score=-79 threshold=18)\n[FAIL] t=845000 out_keep: got 1, expected 0 (idx=1 score=-106 threshold=18)\n[FAIL] t=855000 out_keep: got 1, expected 0 (idx=2 score=-11 threshold=18)\nTEST FAILED (349 errors in 832 checks)\ntb/tb_sparse_mask.v:104: $finish called at 8350000 (1ps)"
+    },
+    {
+      "type": "llm_text",
+      "step": 1,
+      "text": "The `in_score` port is declared `input [W-1:0] in_score`, so it is unsigned. `threshold` is signed. A comparison with one unsigned operand is done unsigned, so negative scores compare wrongly. This matches the log: score -47 against threshold 1 gave keep = 1.\n\nThe fix is to declare `in_score` as signed. I haven't run the simulation to confirm it.\n\n<submit_patch>\n<parameter name=\"root_cause\">in_score is declared unsigned, so the comparison with the signed threshold is performed unsigned. Negative scores are treated as large positive values and wrongly kept.</parameter>\n<parameter name=\"edits\">[{\"path\":\"rtl/sparse_mask.v\",\"old_text\":\"    input  [W-1:0]           in_score,\",\"new_text\":\"    input  signed [W-1:0]    in_score,\"}]</parameter>\n</invoke>"
+    }
+  ],
+  "heldout_ok": null
+}

@@ -1,0 +1,11 @@
+--- a/rtl/sparse_mask.v
++++ b/rtl/sparse_mask.v
+@@ -9,7 +9,7 @@
+     input                    rst_n,
+     input                    in_valid,
+     input                    in_last,
+-    input  [W-1:0]           in_score,
++    input  signed [W-1:0]    in_score,
+     input  signed [W-1:0]    threshold,
+     output reg               out_valid,
+     output reg               out_keep,

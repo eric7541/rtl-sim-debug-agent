@@ -1,0 +1,11 @@
+--- a/rtl/skid_buffer.v
++++ b/rtl/skid_buffer.v
+@@ -18,7 +18,7 @@
+     reg         main_v, skid_v;
+ 
+     // accept a new word as soon as downstream is draining (better throughput)
+-    assign in_ready  = !skid_v || out_ready;
++    assign in_ready  = !skid_v;
+     assign out_valid = main_v;
+     assign out_data  = main_q;
+ 

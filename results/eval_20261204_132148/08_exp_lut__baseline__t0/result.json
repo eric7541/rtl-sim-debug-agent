@@ -1,0 +1,72 @@
+{
+  "project": "08_exp_lut",
+  "mode": "baseline",
+  "model": "claude-sonnet-5-5",
+  "status": "submitted",
+  "verified": true,
+  "heldout_passed": 3,
+  "heldout_total": 3,
+  "steps": 1,
+  "sim_runs": 0,
+  "probes": 0,
+  "edits": 3,
+  "input_tokens": 3984,
+  "output_tokens": 832,
+  "cost_usd": 0.016288,
+  "wall_s": 7.187856435775757,
+  "stop_reason": "patch_applied",
+  "diff": "--- a/rtl/exp_lut.mem\n+++ b/rtl/exp_lut.mem\n@@ -20,7 +20,7 @@\n 91 // 018\n 8d // 019\n 88 // 020\n-86 // 021\n+84 // 021\n 80 // 022\n 7c // 023\n 78 // 024\n@@ -69,7 +69,7 @@\n 1f // 067\n 1e // 068\n 1e // 069\n-1c // 070\n+1d // 070\n 1c // 071\n 1b // 072\n 1a // 073\n@@ -111,7 +111,7 @@\n 08 // 109\n 08 // 110\n 08 // 111\n-09 // 112\n+08 // 112\n 07 // 113\n 07 // 114\n 07 // 115\n",
+  "finish": {
+    "status": "submitted",
+    "root_cause": "Three entries in exp_lut.mem are wrong: index 21 holds 0x86 instead of 0x84, index 70 holds 0x1c instead of 0x1d, and index 112 holds 0x09 instead of 0x08."
+  },
+  "initial_verdict": "FAIL",
+  "final_verdict": "PASS",
+  "journal_hits": [],
+  "journal_saved": null,
+  "run_dir": "results/eval_20261204_132148/08_exp_lut__baseline__t0",
+  "events": [
+    {
+      "type": "initial_sim",
+      "verdict": "FAIL",
+      "output": "VERDICT: FAIL  (wall 0.04s)\n--- simulation output ---\n[FAIL] t=635000 sample 47: e got 28, expected 29\n[FAIL] t=875000 sample 68: e got 28, expected 29\n[FAIL] t=1455000 sample 114: e got 28, expected 29\n[FAIL] t=1865000 sample 150: e got 134, expected 132\n[FAIL] t=2115000 sample 171: e got 134, expected 132\n[FAIL] t=2665000 sample 218: e got 134, expected 132\nTEST FAILED (6 errors in 254 samples)\ntb/tb_softmax_exp.v:60: $finish called at 3070000 (1ps)"
+    },
+    {
+      "type": "tool",
+      "step": 1,
+      "name": "edit_file",
+      "input": {
+        "path": "rtl/exp_lut.mem",
+        "old_text": "86 // 021",
+        "new_text": "84 // 021"
+      },
+      "output": "edited rtl/exp_lut.mem (1 line(s) -> 1 line(s))",
+      "is_error": false
+    },
+    {
+      "type": "tool",
+      "step": 1,
+      "name": "edit_file",
+      "input": {
+        "path": "rtl/exp_lut.mem",
+        "old_text": "1c // 070",
+        "new_text": "1d // 070"
+      },
+      "output": "edited rtl/exp_lut.mem (1 line(s) -> 1 line(s))",
+      "is_error": false
+    },
+    {
+      "type": "tool",
+      "step": 1,
+      "name": "edit_file",
+      "input": {
+        "path": "rtl/exp_lut.mem",
+        "old_text": "09 // 112",
+        "new_text": "08 // 112"
+      },
+      "output": "edited rtl/exp_lut.mem (1 line(s) -> 1 line(s))",
+      "is_error": false
+    }
+  ],
+  "heldout_ok": true
+}

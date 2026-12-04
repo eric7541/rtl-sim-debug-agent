@@ -1,0 +1,32 @@
+--- a/rtl/requant.v
++++ b/rtl/requant.v
+@@ -18,7 +18,10 @@
+     reg               v1;
+ 
+     // stage 2: round to nearest, then saturate to int8
++    wire               tie  = (p[S-1:0] == HALF[S-1:0]);
++    // round to nearest, ties to even
+     wire signed [23:0] rounded = (p + HALF) >>> S;
++    wire signed [23:0] rounded_e = (tie && rounded[0]) ? rounded - 24'sd1 : rounded;
+ 
+     always @(posedge clk or negedge rst_n) begin
+         if (!rst_n) begin
+@@ -29,12 +32,12 @@
+                 p <= x * $signed({1'b0, M});
+             out_valid <= v1;
+             if (v1) begin
+-                if (rounded > 24'sd127)
+-                    y <= 8'sd127;
+-                else if (rounded < -24'sd128)
+-                    y <= -8'sd128;
+-                else
+-                    y <= rounded[7:0];
++                if (rounded_e > 24'sd127)
++                      y <= 8'sd127;
++                  else if (rounded_e < -24'sd127)
++                      y <= -8'sd127;
++                  else
++                      y <= rounded_e[7:0];
+             end
+         end
+     end

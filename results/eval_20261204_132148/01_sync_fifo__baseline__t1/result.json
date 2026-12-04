@@ -1,0 +1,53 @@
+{
+  "project": "01_sync_fifo",
+  "mode": "baseline",
+  "model": "claude-sonnet-5-5",
+  "status": "submitted",
+  "verified": true,
+  "heldout_passed": 3,
+  "heldout_total": 3,
+  "steps": 1,
+  "sim_runs": 0,
+  "probes": 0,
+  "edits": 1,
+  "input_tokens": 3223,
+  "output_tokens": 433,
+  "cost_usd": 0.010776,
+  "wall_s": 4.0066046714782715,
+  "stop_reason": "patch_applied",
+  "diff": "--- a/rtl/sync_fifo.v\n+++ b/rtl/sync_fifo.v\n@@ -43,9 +43,9 @@\n             rd_valid <= do_rd;\n \n             // occupancy tracking\n-            if (do_wr)\n+            if (do_wr && !do_rd)\n                 count <= count + 1'b1;\n-            else if (do_rd)\n+            else if (do_rd && !do_wr)\n                 count <= count - 1'b1;\n         end\n     end\n",
+  "finish": {
+    "status": "submitted",
+    "root_cause": "Occupancy counter increments on a simultaneous read and write instead of holding, so count drifts upward. This makes full assert early and drops writes."
+  },
+  "initial_verdict": "FAIL",
+  "final_verdict": "PASS",
+  "journal_hits": [],
+  "journal_saved": null,
+  "run_dir": "results/eval_20261204_132148/01_sync_fifo__baseline__t1",
+  "events": [
+    {
+      "type": "initial_sim",
+      "verdict": "FAIL",
+      "output": "VERDICT: FAIL  (wall 0.04s)\n--- simulation output ---\n[FAIL] t=165000 full flag: got 1, expected 0 (model occupancy=5)\n[FAIL] t=175000 full flag: got 1, expected 0 (model occupancy=6)\n[FAIL] t=185000 full flag: got 1, expected 0 (model occupancy=7)\n[FAIL] t=325000 full flag: got 1, expected 0 (model occupancy=7)\n[FAIL] t=345000 full flag: got 1, expected 0 (model occupancy=7)\n[FAIL] t=405000 full flag: got 1, expected 0 (model occupancy=7)\n[FAIL] t=405000 rd_data: got 171, expected 156 (model occupancy=7)\n[FAIL] t=415000 rd_data: got 60, expected 40 (model occupancy=7)\nTEST FAILED (324 errors in 404 checks)\ntb/tb_sync_fifo.v:80: $finish called at 4070000 (1ps)"
+    },
+    {
+      "type": "llm_text",
+      "step": 1,
+      "text": "The bug is in the occupancy counter. When a write and a read are both accepted in the same cycle, the code takes the `if (do_wr)` branch and increments `count`. The read is never subtracted, so `count` drifts upward. That makes `full` assert early. It also makes `do_wr` drop writes that should have been accepted, which explains the `rd_data` mismatches.\n\nThe fix is to update `count` according to all four combinations of `do_wr` and `do_rd`. A simultaneous accepted read and write leaves `count` unchanged."
+    },
+    {
+      "type": "tool",
+      "step": 1,
+      "name": "edit_file",
+      "input": {
+        "path": "rtl/sync_fifo.v",
+        "old_text": "            if (do_wr)\n                count <= count + 1'b1;\n            else if (do_rd)\n                count <= count - 1'b1;",
+        "new_text": "            if (do_wr && !do_rd)\n                count <= count + 1'b1;\n            else if (do_rd && !do_wr)\n                count <= count - 1'b1;"
+      },
+      "output": "edited rtl/sync_fifo.v (4 line(s) -> 4 line(s))",
+      "is_error": false
+    }
+  ],
+  "heldout_ok": true
+}

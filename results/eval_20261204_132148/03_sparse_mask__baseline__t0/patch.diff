@@ -1,0 +1,20 @@
+--- a/rtl/sparse_mask.v
++++ b/rtl/sparse_mask.v
+@@ -9,7 +9,7 @@
+     input                    rst_n,
+     input                    in_valid,
+     input                    in_last,
+-    input  [W-1:0]           in_score,
++    input  signed [W-1:0]    in_score,
+     input  signed [W-1:0]    threshold,
+     output reg               out_valid,
+     output reg               out_keep,
+@@ -21,7 +21,7 @@
+     reg [IW-1:0] idx;
+     reg [IW:0]   nnz;
+ 
+-    wire keep = (in_score >= threshold);
++    wire keep = ($signed(in_score) >= $signed(threshold));
+     wire [IW:0] nnz_next = nnz + {{IW{1'b0}}, keep};
+ 
+     always @(posedge clk or negedge rst_n) begin

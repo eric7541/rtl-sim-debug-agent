@@ -1,0 +1,10 @@
+{
+  "name": "08_exp_lut",
+  "rtl": ["rtl/softmax_exp.v"],
+  "rtl_data": ["rtl/exp_lut.mem"],
+  "tb": ["tb/tb_softmax_exp.v"],
+  "top": "tb",
+  "spec": "spec.md",
+  "sim_args": ["+seed=1", "+n=300"],
+  "heldout_args": [["+seed=11", "+n=4000"], ["+seed=12", "+n=4000"], ["+seed=13", "+n=4000"]]
+}

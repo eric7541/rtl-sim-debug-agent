@@ -105,8 +105,8 @@ python -m rtlagent journal list --journal demo_journal.jsonl
 # 4. chatbot-style reference: one shot, no tools
 python -m rtlagent baseline examples/06_sparse_dot_top
 
-# 5. full comparison (6 cases x 3 modes; roughly 10-20 minutes)
-python -m rtlagent eval examples --trials 1
+# 5. full comparison (8 cases x 3 modes x 3 trials; a few minutes)
+python -m rtlagent eval examples --trials 3
 ```
 
 Every run writes `runs/<time>_<project>_<mode>/` with `report.md` (root cause, patch, full
@@ -131,7 +131,9 @@ or drop a `project.json` next to the design and run `python -m rtlagent debug pa
   "top": "tb_attn_core",
   "spec": "docs/intent.md",
   "sim_args": ["+seed=1"],
-  "heldout_args": [["+seed=11"], ["+seed=12"]]
+  "heldout_args": [["+seed=11"], ["+seed=12"]],
+  "rtl_data": ["rtl/*.mem"],
+  "data": ["tb/vectors/*.hex"]
 }
 ```
 
@@ -142,14 +144,17 @@ What the testbench must do:
 - call `$dumpfile("dump.vcd"); $dumpvars(0, <top>);` so that the waveform tools have data.
 
 `spec` is optional but helps a lot: a few lines stating what the block is supposed to do.
+`rtl_data` (ROM/LUT contents the agent may correct) and `data` (golden vectors, read-only) are
+optional; `heldout_data` lists vectors that are only copied in for the held-out check.
 
 ## Benchmark
 
-`examples/` holds six small designs related to sparse-attention / SpGEMM datapaths. Each has a
-buggy `rtl/`, a self-checking random testbench with a reference model, a short intent note, and
-a reference fix in `golden/`. **`golden/` is never copied into the agent's working copy**; it is
-only used by `selfcheck`. All designs and bugs were written for this project (no confidential
-or third-party RTL).
+`examples/` holds eight small designs related to sparse-attention / SpGEMM datapaths. Each has a
+buggy `rtl/`, a self-checking testbench, a short intent note, and a reference fix in `golden/`.
+**`golden/` is never copied into the agent's working copy**; it is only used by `selfcheck`.
+All designs and bugs were written for this project (no confidential or third-party RTL).
+
+Cases 01-06 are "readable" bugs: the defect is in the Verilog text and the log points at it.
 
 | case | design | seeded bug | class |
 |---|---|---|---|
@@ -160,12 +165,26 @@ or third-party RTL).
 | 05_csr_encoder | dense row to CSR encoder | row pointer misses a non-zero last element | off-by-one |
 | 06_sparse_dot_top | 3-module sparse dot product | gate re-pipelined to 2 cycles, operand delay line still 1 cycle | pipeline alignment |
 
+Cases 07-08 were added **after** the first evaluation, in which a one-shot answer without tools
+solved all of 01-06 and the agent never needed the waveform. They are built around situations
+where the evidence needed for the fix is not in the text one would paste into a chat:
+
+| case | design | what is wrong | why reading the code is not enough |
+|---|---|---|---|
+| 07_requant_golden | requantiser checked bit-exactly against golden vectors from a software model | saturation range and tie rounding differ from the software model (two stacked mismatches) | the convention is defined only by the vectors, and the vector-replay bench stops at the first mismatch, so the second problem is invisible until the first is fixed |
+| 08_exp_lut | 256-entry `exp` ROM of a hardware softmax | three stale entries in the ROM data file; the Verilog is correct | the failing log shows values, not ROM addresses; one stale entry is never read by the visible stimulus and only shows up in the held-out runs |
+
+These two cases are constructed to exercise the loop, so they do not say how often such
+situations occur in practice. Both the "easy" and the "constructed" results are reported.
+
 `python -m rtlagent eval` runs three modes on every case and reports visible pass, held-out
 pass, LLM turns, simulator runs, waveform probes, tokens and time:
 
 - `agent` — the full tool set;
 - `agent-nowave` — ablation without `list_signals` / `probe_signals`;
-- `baseline` — one shot, no tools.
+- `baseline` — one shot, no tools. It gets all design files and the testbench in full, plus the
+  failure log; bulk test data (golden vectors) is listed by name only, as it would not be pasted
+  into a chat.
 
 The bug journal is switched off during `eval` so that cases cannot leak into each other.
 Results of my own runs are in `results/` and discussed in the report.
@@ -185,7 +204,7 @@ rtlagent/
   llm.py         Claude Messages API back-end (+ scripted test double)
   evalbench.py   benchmark runner and self-check
   report.py      Markdown report per run
-examples/        six benchmark cases
+examples/        eight benchmark cases
 tests/           harness tests (no LLM, no network)
 ```
 
@@ -193,7 +212,8 @@ tests/           harness tests (no LLM, no network)
 
 - Icarus Verilog only; SystemVerilog assertions, UVM and vendor IP are out of reach.
 - The benchmark designs are small (tens to ~150 lines). Success there does not show that the
-  agent scales to a full accelerator, and a strong model can solve several of them by reading.
+  agent scales to a full accelerator. On cases 01-06 a one-shot answer without tools was enough
+  in my runs; the agent only makes a measurable difference where evidence arrives at run time.
 - A passing testbench is not a proof. The held-out check uses the same testbench with other
   seeds, so anything the testbench does not check (e.g. a timing-path rule in the intent note)
   can still be violated by a "fix".

@@ -1,0 +1,11 @@
+--- a/rtl/fxp_mac.v
++++ b/rtl/fxp_mac.v
+@@ -12,7 +12,7 @@
+     output reg signed [AW-1:0]  out_sum
+ );
+     reg  signed [AW-1:0] acc;
+-    wire        [15:0]   prod = a * b;
++    wire signed [15:0]   prod = a * b;
+     wire signed [AW-1:0] sum  = acc + prod;
+ 
+     always @(posedge clk or negedge rst_n) begin

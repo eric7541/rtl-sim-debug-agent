@@ -1,0 +1,121 @@
+{
+  "project": "08_exp_lut",
+  "mode": "agent-nowave",
+  "model": "claude-sonnet-5-5",
+  "status": "fixed",
+  "verified": true,
+  "heldout_passed": 3,
+  "heldout_total": 3,
+  "steps": 3,
+  "sim_runs": 2,
+  "probes": 0,
+  "edits": 3,
+  "input_tokens": 14294,
+  "output_tokens": 1647,
+  "cost_usd": 0.045058,
+  "wall_s": 12.887544631958008,
+  "stop_reason": "finish",
+  "diff": "--- a/rtl/exp_lut.mem\n+++ b/rtl/exp_lut.mem\n@@ -20,7 +20,7 @@\n 91 // 018\n 8d // 019\n 88 // 020\n-86 // 021\n+84 // 021\n 80 // 022\n 7c // 023\n 78 // 024\n@@ -69,7 +69,7 @@\n 1f // 067\n 1e // 068\n 1e // 069\n-1c // 070\n+1d // 070\n 1c // 071\n 1b // 072\n 1a // 073\n@@ -111,7 +111,7 @@\n 08 // 109\n 08 // 110\n 08 // 111\n-09 // 112\n+08 // 112\n 07 // 113\n 07 // 114\n 07 // 115\n",
+  "finish": {
+    "status": "fixed",
+    "symptom": "Three distinct stimulus points gave wrong e: d=70 gave 28 instead of 29, d=21 gave 134 instead of 132.",
+    "root_cause": "The LUT data file had corrupted entries: index 21 was 0x86 (134) and should be 0x84 (132); index 70 was 0x1c and should be 0x1d (29). Index 112 was 0x09 and breaks monotonicity; the correct value is 0x08. I recomputed round(255*exp(-i/32)) by hand to check these. The RTL logic (registered ROM read) is correct.",
+    "fix_summary": "Corrected the three entries in rtl/exp_lut.mem: 021→84, 070→1d, 112→08.",
+    "bug_class": "bad-lut-data",
+    "lesson": "When a ROM-based function fails only at a few inputs, map the failing samples to ROM indices and recompute those entries from the formula. Also scan the table for monotonicity breaks, because those can be corrupted entries the testbench never exercises.",
+    "confidence": "high"
+  },
+  "initial_verdict": "FAIL",
+  "final_verdict": "PASS",
+  "journal_hits": [],
+  "journal_saved": null,
+  "run_dir": "results/eval_20261204_132148/08_exp_lut__agent-nowave__t1",
+  "events": [
+    {
+      "type": "initial_sim",
+      "verdict": "FAIL",
+      "output": "VERDICT: FAIL  (wall 0.03s)\n--- simulation output ---\n[FAIL] t=635000 sample 47: e got 28, expected 29\n[FAIL] t=875000 sample 68: e got 28, expected 29\n[FAIL] t=1455000 sample 114: e got 28, expected 29\n[FAIL] t=1865000 sample 150: e got 134, expected 132\n[FAIL] t=2115000 sample 171: e got 134, expected 132\n[FAIL] t=2665000 sample 218: e got 134, expected 132\nTEST FAILED (6 errors in 254 samples)\ntb/tb_softmax_exp.v:60: $finish called at 3070000 (1ps)"
+    },
+    {
+      "type": "tool",
+      "step": 1,
+      "name": "read_file",
+      "input": {
+        "path": "rtl/softmax_exp.v"
+      },
+      "output": "rtl/softmax_exp.v (RTL, editable; lines 1-24 of 24)\n   1  // Exponential stage of the hardware softmax: e = round(255 * exp(-d / 32)),\n   2  // where d = (row maximum) - (score) >= 0. Implemented as a 256-entry ROM.\n   3  module softmax_exp (\n   4      input            clk,\n   5      input            rst_n,\n   6      input            in_valid,\n   7      input      [7:0] d,\n   8      output reg       out_valid,\n   9      output reg [7:0] e\n  10  );\n  11      reg [7:0] lut [0:255];\n  12      initial $readmemh(\"rtl/exp_lut.mem\", lut);\n  13  \n  14      always @(posedge clk or negedge rst_n) begin\n  15          if (!rst_n) begin\n  16              out_valid <= 1'b0;\n  17              e         <= 8'd0;\n  18          end else begin\n  19              out_valid <= in_valid;\n  20              if (in_valid)\n  21                  e <= lut[d];\n  22          end\n  23      end\n  24  endmodule",
+      "is_error": false
+    },
+    {
+      "type": "tool",
+      "step": 1,
+      "name": "read_file",
+      "input": {
+        "path": "rtl/exp_lut.mem"
+      },
+      "output": "rtl/exp_lut.mem (design data, editable; lines 1-257 of 257)\n   1  // e[i] = round(255 * exp(-i / 32)); one entry per line, index in the comment\n   2  ff // 000\n   3  f7 // 001\n   4  f0 // 002\n   5  e8 // 003\n   6  e1 // 004\n   7  da // 005\n   8  d3 // 006\n   9  cd // 007\n  10  c7 // 008\n  11  c0 // 009\n  12  bb // 010\n  13  b5 // 011\n  14  af // 012\n  15  aa // 013\n  16  a5 // 014\n  17  a0 // 015\n  18  9b // 016\n  19  96 // 017\n  20  91 // 018\n  21  8d // 019\n  22  88 // 020\n  23  86 // 021\n  24  80 // 022\n  25  7c // 023\n  26  78 // 024\n  27  75 // 025\n  28  71 // 026\n  29  6e // 027\n  30  6a // 028\n  31  67 // 029\n  32  64 // 030\n  33  61 // 031\n  34  5e // 032\n  35  5b // 033\n  36  58 // 034\n  37  55 // 035\n  38  53 // 036\n  39  50 // 037\n  40  4e // 038\n  41  4b // 039\n  42  49 // 040\n  43  47 // 041\n  44  45 // 042\n  45  43 // 043\n  46  40 // 044\n  47  3e // 045\n  48  3d // 046\n  49  3b // 047\n  50  39 // 048\n  51  37 // 049\n  52  35 // 050\n  53  34 // 051\n  54  32 // 052\n  55  31 // 053\n  56  2f // 054\n  57  2e // 055\n  58  2c // 056\n  59  2b // 057\n  60  2a // 058\n  61  28 // 059\n  62  27 // 060\n  63  26 // 061\n  64  25 // 062\n  65  24 // 063\n  66  23 // 064\n  67  21 // 065\n  68  20 // 066\n  69  1f // 067\n  70  1e // 068\n  71  1e // 069\n  72  1c // 070\n  73  1c // 071\n  74  1b // 072\n  75  1a // 073\n  76  19 // 074\n  77  18 // 075\n  78  18 // 076\n  79  17 // 077\n  80  16 // 078\n  81  16 // 079\n  82  15 // 080\n  83  14 // 081\n  84  14 // 082\n  85  13 // 083\n  86  12 // 084\n  87  12 // 085\n  88  11 // 086\n  89  11 // 087\n  90  10 // 088\n  91  10 // 089\n  92  0f // 090\n  93  0f // 091\n  94  0e // 092\n  95  0e // 093\n  96  0e // 094\n  97  0d // 095\n  98  0d // 096\n  99  0c // 097\n 100  0c // 098\n 101  0c // 099\n 102  0b // 100\n 103  0b // 101\n 104  0b // 102\n 105  0a // 103\n 106  0a // 104\n 107  0a // 105\n 108  09 // 106\n 109  09 // 107\n 110  09 // 108\n 111  08 // 109\n 112  08 // 110\n 113  08 // 111\n 114  09 // 112\n 115  07 // 113\n 116  07 // 114\n 117  07 // 115\n 118  07 // 116\n 119  07 // 117\n 120  06 // 118\n 121  06 // 119\n 122  06 // 120\n 123  06 // 121\n 124  06 // 122\n 125  05 // 123\n 126  05 // 124\n 127  05 // 125\n 128  05 // 126\n 129  05 // 127\n 130  05 // 128\n 131  05 // 129\n 132  04 // 130\n 133  04 // 131\n 134  04 // 132\n 135  04 // 133\n 136  04 // 134\n 137  04 // 135\n 138  04 // 136\n 139  04 // 137\n 140  03 // 138\n 141  03 // 139\n 142  03 // 140\n 143  03 // 141\n 144  03 // 142\n 145  03 // 143\n 146  03 // 144\n 147  03 // 145\n 148  03 // 146\n 149  03 // 147\n 150  02 // 148\n 151  02 // 149\n 152  02 // 150\n 153  02 // 151\n 154  02 // 152\n 155  02 // 153\n 156  02 // 154\n 157  02 // 155\n 158  02 // 156\n 159  02 // 157\n 160  02 // 158\n 161  02 // 159\n 162  02 // 160\n 163  02 // 161\n 164  02 // 162\n 165  02 // 163\n 166  02 // 164\n 167  01 // 165\n 168  01 // 166\n 169  01 // 167\n 170  01 // 168\n 171  01 // 169\n 172  01 // 170\n 173  01 // 171\n 174  01 // 172\n 175  01 // 173\n 176  01 // 174\n 177  01 // 175\n 178  01 // 176\n 179  01 // 177\n 180  01 // 178\n 181  01 // 179\n 182  01 // 180\n 183  01 // 181\n 184  01 // 182\n 185  01 // 183\n 186  01 // 184\n 187  01 // 185\n 188  01 // 186\n 189  01 // 187\n 190  01 // 188\n 191  01 // 189\n 192  01 // 190\n 193  01 // 191\n 194  01 // 192\n 195  01 // 193\n 196  01 // 194\n 197  01 // 195\n 198  01 // 196\n 199  01 // 197\n 200  01 // 198\n 201  01 // 199\n 202  00 // 200\n 203  00 // 201\n 204  00 // 202\n 205  00 // 203\n 206  00 // 204\n 207  00 // 205\n 208  00 // 206\n 209  00 // 207\n 210  00 // 208\n 211  00 // 209\n 212  00 // 210\n 213  00 // 211\n 214  00 // 212\n 215  00 // 213\n 216  00 // 214\n 217  00 // 215\n 218  00 // 216\n 219  00 // 217\n 220  00 // 218\n 221  00 // 219\n 222  00 // 220\n 223  00 // 221\n 224  00 // 222\n 225  00 // 223\n 226  00 // 224\n 227  00 // 225\n 228  00 // 226\n 229  00 // 227\n 230  00 // 228\n 231  00 // 229\n 232  00 // 230\n 233  00 // 231\n 234  00 // 232\n 235  00 // 233\n 236  00 // 234\n 237  00 // 235\n 238  00 // 236\n 239  00 // 237\n 240  00 // 238\n 241  00 // 239\n 242  00 // 240\n 243  00 // 241\n 244  00 // 242\n 245  00 // 243\n 246  00 // 244\n 247  00 // 245\n 248  00 // 246\n 249  00 // 247\n 250  00 // 248\n 251  00 // 249\n 252  00 // 250\n 253  00 // 251\n 254  00 // 252\n 255  00 // 253\n 256  00 // 254\n 257  00 // 255",
+      "is_error": false
+    },
+    {
+      "type": "tool",
+      "step": 2,
+      "name": "edit_file",
+      "input": {
+        "path": "rtl/exp_lut.mem",
+        "old_text": "86 // 021",
+        "new_text": "84 // 021"
+      },
+      "output": "edited rtl/exp_lut.mem (1 line(s) -> 1 line(s))",
+      "is_error": false
+    },
+    {
+      "type": "tool",
+      "step": 2,
+      "name": "edit_file",
+      "input": {
+        "path": "rtl/exp_lut.mem",
+        "old_text": "1c // 070",
+        "new_text": "1d // 070"
+      },
+      "output": "edited rtl/exp_lut.mem (1 line(s) -> 1 line(s))",
+      "is_error": false
+    },
+    {
+      "type": "tool",
+      "step": 2,
+      "name": "edit_file",
+      "input": {
+        "path": "rtl/exp_lut.mem",
+        "old_text": "09 // 112",
+        "new_text": "08 // 112"
+      },
+      "output": "edited rtl/exp_lut.mem (1 line(s) -> 1 line(s))",
+      "is_error": false
+    },
+    {
+      "type": "tool",
+      "step": 2,
+      "name": "run_simulation",
+      "input": {},
+      "output": "VERDICT: PASS  (wall 0.03s)\n--- simulation output ---\nTEST PASSED (254 samples checked)\ntb/tb_softmax_exp.v:60: $finish called at 3070000 (1ps)",
+      "is_error": false
+    },
+    {
+      "type": "tool",
+      "step": 3,
+      "name": "finish",
+      "input": {
+        "status": "fixed",
+        "symptom": "Three distinct stimulus points gave wrong e: d=70 gave 28 instead of 29, d=21 gave 134 instead of 132.",
+        "root_cause": "The LUT data file had corrupted entries: index 21 was 0x86 (134) and should be 0x84 (132); index 70 was 0x1c and should be 0x1d (29). Index 112 was 0x09 and breaks monotonicity; the correct value is 0x08. I recomputed round(255*exp(-i/32)) by hand to check these. The RTL logic (registered ROM read) is correct.",
+        "fix_summary": "Corrected the three entries in rtl/exp_lut.mem: 021→84, 070→1d, 112→08.",
+        "bug_class": "bad-lut-data",
+        "lesson": "When a ROM-based function fails only at a few inputs, map the failing samples to ROM indices and recompute those entries from the formula. Also scan the table for monotonicity breaks, because those can be corrupted entries the testbench never exercises.",
+        "confidence": "high"
+      },
+      "output": "session closed; the harness will now verify the result independently.",
+      "is_error": false
+    }
+  ],
+  "heldout_ok": true
+}

@@ -1,0 +1,87 @@
+{
+  "project": "02_skid_buffer",
+  "mode": "agent-nowave",
+  "model": "claude-sonnet-5-5",
+  "status": "fixed",
+  "verified": true,
+  "heldout_passed": 3,
+  "heldout_total": 3,
+  "steps": 3,
+  "sim_runs": 2,
+  "probes": 0,
+  "edits": 1,
+  "input_tokens": 9491,
+  "output_tokens": 712,
+  "cost_usd": 0.026102,
+  "wall_s": 10.001031875610352,
+  "stop_reason": "finish",
+  "diff": "--- a/rtl/skid_buffer.v\n+++ b/rtl/skid_buffer.v\n@@ -18,7 +18,7 @@\n     reg         main_v, skid_v;\n \n     // accept a new word as soon as downstream is draining (better throughput)\n-    assign in_ready  = !skid_v || out_ready;\n+    assign in_ready  = !skid_v;\n     assign out_valid = main_v;\n     assign out_data  = main_q;\n \n",
+  "finish": {
+    "status": "fixed",
+    "symptom": "Output words were wrong/shifted and 51 accepted words never appeared downstream.",
+    "root_cause": "in_ready was `!skid_v || out_ready`. When skid_v was set and out_ready was high, a new input was accepted while the skid word moved to main. The control logic's skid_v branch ignores in_fire, so the new word was dropped. This also made in_ready depend combinationally on out_ready, which violates the spec.",
+    "fix_summary": "Changed in_ready to `!skid_v`. This is registered-only and loses no words.",
+    "bug_class": "handshake",
+    "lesson": "The ready signal must match what the datapath can actually store. A \"throughput\" shortcut that makes ready depend combinationally on the downstream ready can both break the spec and drop data. Check every case where in_fire is true against what the state machine does with it.",
+    "confidence": "high"
+  },
+  "initial_verdict": "FAIL",
+  "final_verdict": "PASS",
+  "journal_hits": [],
+  "journal_saved": null,
+  "run_dir": "results/eval_20261204_132148/02_skid_buffer__agent-nowave__t2",
+  "events": [
+    {
+      "type": "initial_sim",
+      "verdict": "FAIL",
+      "output": "VERDICT: FAIL  (wall 0.04s)\n--- simulation output ---\n[FAIL] t=115000 out_data: got 0x6e, expected 0x89 (output word #3)\n[FAIL] t=145000 out_data: got 0x2c, expected 0x6e (output word #4)\n[FAIL] t=165000 out_data: got 0xd1, expected 0x2c (output word #5)\n[FAIL] t=195000 out_data: got 0x4a, expected 0xd1 (output word #6)\n[FAIL] t=205000 out_data: got 0x97, expected 0x4a (output word #7)\n[FAIL] t=255000 out_data: got 0x05, expected 0x17 (output word #8)\n[FAIL] t=315000 out_data: got 0xee, expected 0x97 (output word #9)\n[FAIL] t=355000 out_data: got 0x67, expected 0x00 (output word #10)\n[FAIL] t=4980000 51 accepted word(s) never appeared at the output\nTEST FAILED (248 errors, 250 words checked)\ntb/tb_skid_buffer.v:97: $finish called at 4980000 (1ps)"
+    },
+    {
+      "type": "tool",
+      "step": 1,
+      "name": "read_file",
+      "input": {
+        "path": "rtl/skid_buffer.v"
+      },
+      "output": "rtl/skid_buffer.v (RTL, editable; lines 1-54 of 54)\n   1  // Valid/ready skid buffer: registers the forward path and breaks the\n   2  // combinational ready path between downstream and upstream.\n   3  module skid_buffer #(\n   4      parameter W = 8\n   5  ) (\n   6      input          clk,\n   7      input          rst_n,\n   8      // upstream\n   9      input          in_valid,\n  10      output         in_ready,\n  11      input  [W-1:0] in_data,\n  12      // downstream\n  13      output         out_valid,\n  14      input          out_ready,\n  15      output [W-1:0] out_data\n  16  );\n  17      reg [W-1:0] main_q, skid_q;\n  18      reg         main_v, skid_v;\n  19  \n  20      // accept a new word as soon as downstream is draining (better throughput)\n  21      assign in_ready  = !skid_v || out_ready;\n  22      assign out_valid = main_v;\n  23      assign out_data  = main_q;\n  24  \n  25      wire in_fire  = in_valid  && in_ready;\n  26      wire out_fire = out_valid && out_ready;\n  27  \n  28      always @(posedge clk or negedge rst_n) begin\n  29          if (!rst_n) begin\n  30              main_v <= 1'b0;\n  31              skid_v <= 1'b0;\n  32              main_q <= 0;\n  33              skid_q <= 0;\n  34          end else if (out_fire || !main_v) begin\n  35              // main register is free to load this cycle\n  36              if (skid_v) begin\n  37                  main_q <= skid_q;\n  38                  main_v <= 1'b1;\n  39                  skid_v <= 1'b0;\n  40              end else if (in_fire) begin\n  41                  main_q <= in_data;\n  42                  main_v <= 1'b1;\n  43              end else begin\n  44                  main_v <= 1'b0;\n  45              end\n  46          end else begin\n  47              // main register is stalled: park an incoming word in the skid register\n  48              if (in_fire) begin\n  49                  skid_q <= in_data;\n  50                  skid_v <= 1'b1;\n  51              end\n  52          end\n  53      end\n  54  endmodule",
+      "is_error": false
+    },
+    {
+      "type": "tool",
+      "step": 2,
+      "name": "edit_file",
+      "input": {
+        "path": "rtl/skid_buffer.v",
+        "old_text": "!skid_v || out_ready;",
+        "new_text": "!skid_v;"
+      },
+      "output": "edited rtl/skid_buffer.v (1 line(s) -> 1 line(s))",
+      "is_error": false
+    },
+    {
+      "type": "tool",
+      "step": 2,
+      "name": "run_simulation",
+      "input": {},
+      "output": "VERDICT: PASS  (wall 0.94s)\n--- simulation output ---\nTEST PASSED (301 words checked)\ntb/tb_skid_buffer.v:97: $finish called at 5310000 (1ps)",
+      "is_error": false
+    },
+    {
+      "type": "tool",
+      "step": 3,
+      "name": "finish",
+      "input": {
+        "status": "fixed",
+        "symptom": "Output words were wrong/shifted and 51 accepted words never appeared downstream.",
+        "root_cause": "in_ready was `!skid_v || out_ready`. When skid_v was set and out_ready was high, a new input was accepted while the skid word moved to main. The control logic's skid_v branch ignores in_fire, so the new word was dropped. This also made in_ready depend combinationally on out_ready, which violates the spec.",
+        "fix_summary": "Changed in_ready to `!skid_v`. This is registered-only and loses no words.",
+        "bug_class": "handshake",
+        "lesson": "The ready signal must match what the datapath can actually store. A \"throughput\" shortcut that makes ready depend combinationally on the downstream ready can both break the spec and drop data. Check every case where in_fire is true against what the state machine does with it.",
+        "confidence": "high"
+      },
+      "output": "session closed; the harness will now verify the result independently.",
+      "is_error": false
+    }
+  ],
+  "heldout_ok": true
+}

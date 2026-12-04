@@ -202,6 +202,50 @@ class AgentLoop(unittest.TestCase):
             self.assertIn("run_simulation", names)
 
 
+class DataFiles(unittest.TestCase):
+    def test_golden_vectors_are_readonly_and_heldout_hidden(self):
+        p = Project.load(EX / "07_requant_golden")
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Workspace(p, tmp)
+            self.assertTrue((ws.dir / "tb/vectors/exp.hex").exists())
+            self.assertFalse((ws.dir / "tb/vectors/exp_b.hex").exists())      # held-out set not visible
+            self.assertFalse(any(f.name == "gen_vectors.py" for f in ws.dir.rglob("*")))
+            with self.assertRaises(EditError):                                # cannot edit the golden vectors
+                ws.edit("tb/vectors/exp.hex", "81\n81\n", "80\n80\n")
+            self.assertIn("test data, read-only", ws.read("tb/vectors/in.hex", 1, 3))
+            box = ToolBox(ws)
+            r = box.simulate()
+            self.assertEqual(r.verdict, "FAIL")
+            self.assertEqual(len(r.fail_lines), 2)                            # bench stops at first mismatch
+
+    def test_baseline_prompt_names_but_does_not_paste_vectors(self):
+        p = Project.load(EX / "07_requant_golden")
+        with tempfile.TemporaryDirectory() as tmp:
+            llm = ScriptedLLM([[{"type": "text", "text": "no patch"}]])
+            r = run_baseline(p, llm, Path(tmp) / "run", log=QUIET)
+            prompt = llm.calls[0]["messages"][0]["content"]
+            self.assertIn("tb/vectors/in.hex (2000 lines)", prompt)
+            self.assertNotIn("ff6e\nff05", prompt)
+            self.assertEqual((r.stop_reason, r.verified), ("no_patch", False))
+
+    def test_partial_lut_fix_passes_visible_but_fails_heldout(self):
+        """Coverage hole: the visible stimulus never reads the third stale ROM entry."""
+        p = Project.load(EX / "08_exp_lut")
+        with tempfile.TemporaryDirectory() as tmp:
+            j = Journal(Path(tmp) / "j.jsonl")
+            llm = ScriptedLLM([
+                [call("edit_file", path="rtl/exp_lut.mem", old_text="86 // 021", new_text="84 // 021")],
+                [call("edit_file", path="rtl/exp_lut.mem", old_text="1c // 070", new_text="1d // 070")],
+                [call("run_simulation")],
+                [call("finish", **FINISH)],
+            ])
+            r = run_agent(p, llm, Path(tmp) / "run", journal=j, log=QUIET)
+            self.assertTrue(r.verified)
+            self.assertEqual((r.heldout_passed, r.heldout_total), (0, 3))
+            self.assertIs(r.heldout_ok, False)
+            self.assertEqual(j.entries(), [])           # a fix that fails held-out is not remembered
+
+
 class BaselineTest(unittest.TestCase):
     def test_one_shot(self):
         p = Project.load(EX / "05_csr_encoder")

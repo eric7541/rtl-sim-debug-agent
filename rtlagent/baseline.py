@@ -22,7 +22,7 @@ Testbench files must not be changed."""
 
 SUBMIT_TOOL = {
     "name": "submit_patch",
-    "description": "Submit the fix as exact text replacements in RTL files.",
+    "description": "Submit the fix as exact text replacements in the editable design files.",
     "input_schema": {
         "type": "object",
         "properties": {
@@ -61,9 +61,14 @@ def run_baseline(project: Project, llm, run_dir: str | Path, log: Console | None
     res.events.append({"type": "initial_sim", "verdict": first.verdict, "output": first.summary()})
 
     spec = project.spec_text().strip()
+    # Same starting information as a person would paste into a chat: all design files and the
+    # testbench in full; bulk test data (golden vectors) only by name and size.
     sources = "\n\n".join(
-        f"===== {f} ({'RTL' if f in project.rtl else 'testbench, read-only'}) =====\n{ws.raw(f)}"
-        for f in ws.sources)
+        f"===== {f} ({ws.role(f)}) =====\n{ws.raw(f)}"
+        for f in project.rtl + project.rtl_data + project.tb)
+    if project.data:
+        sources += "\n\nTest data files (not shown): " + ", ".join(
+            f"{f} ({len(ws.raw(f).splitlines())} lines)" for f in project.data)
     prompt = (
         f"Project: {project.name}\n\n"
         + (f"Design intent:\n{spec}\n\n" if spec else "")

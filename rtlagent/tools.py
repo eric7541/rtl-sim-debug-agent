@@ -17,8 +17,8 @@ TOOL_SCHEMAS: list[dict] = [
     },
     {
         "name": "read_file",
-        "description": "Read a source file of the working copy with line numbers. Optionally restrict to a "
-                       "line range.",
+        "description": "Read a file of the working copy (RTL, testbench, or data such as vectors and LUTs) with "
+                       "line numbers. Optionally restrict to a line range; long files are paged.",
         "input_schema": {
             "type": "object",
             "properties": {
@@ -63,8 +63,9 @@ TOOL_SCHEMAS: list[dict] = [
     },
     {
         "name": "edit_file",
-        "description": "Replace one exact occurrence of old_text by new_text in an RTL file of the working copy. "
-                       "old_text must be unique in the file. Testbench files are read-only. Keep patches "
+        "description": "Replace one exact occurrence of old_text by new_text in an editable design file (RTL or "
+                       "design data such as a LUT) of the working copy. old_text must be unique in the file. "
+                       "Testbench and test-data files are read-only. Keep patches "
                        "minimal: fix the root cause, do not rewrite the module.",
         "input_schema": {
             "type": "object",

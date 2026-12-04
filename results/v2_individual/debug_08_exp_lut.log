@@ -1,0 +1,95 @@
+== 08_exp_lut: reproducing the failure ==
+      VERDICT: FAIL  (wall 0.04s)
+      --- simulation output ---
+      [FAIL] t=635000 sample 47: e got 28, expected 29
+      [FAIL] t=875000 sample 68: e got 28, expected 29
+      [FAIL] t=1455000 sample 114: e got 28, expected 29
+      [FAIL] t=1865000 sample 150: e got 134, expected 132
+      [FAIL] t=2115000 sample 171: e got 134, expected 132
+      [FAIL] t=2665000 sample 218: e got 134, expected 132
+      TEST FAILED (6 errors in 254 samples)
+      tb/tb_softmax_exp.v:60: $finish called at 3070000 (1ps)
+[step 1] tool: read_file {"path": "rtl/softmax_exp.v"}
+      rtl/softmax_exp.v (RTL, editable; lines 1-24 of 24)
+         1  // Exponential stage of the hardware softmax: e = round(255 * exp(-d / 32)),
+         2  // where d = (row maximum) - (score) >= 0. Implemented as a 256-entry ROM.
+         3  module softmax_exp (
+         4      input            clk,
+         5      input            rst_n,
+         6      input            in_valid,
+         7      input      [7:0] d,
+         8      output reg       out_valid,
+         9      output reg [7:0] e
+        10  );
+        11      reg [7:0] lut [0:255];
+        12      initial $readmemh("rtl/exp_lut.mem", lut);
+        13  
+      ... (11 more lines)
+[step 1] tool: read_file {"path": "rtl/exp_lut.mem"}
+      rtl/exp_lut.mem (design data, editable; lines 1-257 of 257)
+         1  // e[i] = round(255 * exp(-i / 32)); one entry per line, index in the comment
+         2  ff // 000
+         3  f7 // 001
+         4  f0 // 002
+         5  e8 // 003
+         6  e1 // 004
+         7  da // 005
+         8  d3 // 006
+         9  cd // 007
+        10  c7 // 008
+        11  c0 // 009
+        12  bb // 010
+        13  b5 // 011
+      ... (244 more lines)
+[step 2] tool: edit_file {"path": "rtl/exp_lut.mem", "old_text": "86 // 021", "new_text": "84 // 021"}
+      edited rtl/exp_lut.mem (1 line(s) -> 1 line(s))
+[step 2] tool: edit_file {"path": "rtl/exp_lut.mem", "old_text": "1c // 070", "new_text": "1d // 070"}
+      edited rtl/exp_lut.mem (1 line(s) -> 1 line(s))
+[step 2] tool: edit_file {"path": "rtl/exp_lut.mem", "old_text": "09 // 112", "new_text": "08 // 112"}
+      edited rtl/exp_lut.mem (1 line(s) -> 1 line(s))
+[step 2] tool: run_simulation {}
+      VERDICT: PASS  (wall 0.04s)
+      --- simulation output ---
+      TEST PASSED (254 samples checked)
+      tb/tb_softmax_exp.v:60: $finish called at 3070000 (1ps)
+[step 3] tool: finish 
+      session closed; the harness will now verify the result independently.
+
+== harness verification ==
+  LLM claims: fixed   |   visible testbench: PASS
+  held-out stimulus (never shown to the LLM): 3/3 passed
+
+== summary ==
+  3 LLM turn(s), 2 simulation(s), 0 waveform probe(s), 15651+1375 tokens, est. cost $0.045, 12s
+  patch:
+--- a/rtl/exp_lut.mem
++++ b/rtl/exp_lut.mem
+@@ -20,7 +20,7 @@
+ 91 // 018
+ 8d // 019
+ 88 // 020
+-86 // 021
++84 // 021
+ 80 // 022
+ 7c // 023
+ 78 // 024
+@@ -69,7 +69,7 @@
+ 1f // 067
+ 1e // 068
+ 1e // 069
+-1c // 070
++1d // 070
+ 1c // 071
+ 1b // 072
+ 1a // 073
+@@ -111,7 +111,7 @@
+ 08 // 109
+ 08 // 110
+ 08 // 111
+-09 // 112
++08 // 112
+ 07 // 113
+ 07 // 114
+ 07 // 115
+
+  report: runs/20261204_133416_08_exp_lut_agent/report.md

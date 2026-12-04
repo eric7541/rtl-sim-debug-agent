@@ -1,0 +1,65 @@
+{
+  "project": "06_sparse_dot_top",
+  "mode": "baseline",
+  "model": "claude-sonnet-5-5",
+  "status": "submitted",
+  "verified": true,
+  "heldout_passed": 3,
+  "heldout_total": 3,
+  "steps": 1,
+  "sim_runs": 0,
+  "probes": 0,
+  "edits": 2,
+  "input_tokens": 4348,
+  "output_tokens": 783,
+  "cost_usd": 0.016526,
+  "wall_s": 5.977288484573364,
+  "stop_reason": "patch_applied",
+  "diff": "--- a/rtl/sparse_dot_top.v\n+++ b/rtl/sparse_dot_top.v\n@@ -21,18 +21,20 @@\n         .g_valid(g_valid), .g_last(g_last), .g_keep(g_keep));\n \n     // delay line: align operands with the gate decision\n-    reg signed [7:0] a_d1, b_d1;\n+    reg signed [7:0] a_d1, b_d1, a_d2, b_d2;\n     always @(posedge clk) begin\n         a_d1 <= a;\n         b_d1 <= b;\n+        a_d2 <= a_d1;\n+        b_d2 <= b_d1;\n     end\n \n-    wire signed [7:0] a_gated = g_keep ? a_d1 : 8'sd0;\n+    wire signed [7:0] a_gated = g_keep ? a_d2 : 8'sd0;\n \n     dot_acc u_acc (\n         .clk(clk), .rst_n(rst_n),\n         .in_valid(g_valid), .in_last(g_last),\n-        .a(a_gated), .b(b_d1),\n+        .a(a_gated), .b(b_d2),\n         .out_valid(out_valid), .out_sum(out_sum));\n \n     // kept-element counter (aligned with out_valid)\n",
+  "finish": {
+    "status": "submitted",
+    "root_cause": "Operand delay line is 1 stage but score_gate latency is now 2 cycles, so a/b are misaligned with g_keep/g_valid. Add a second delay stage."
+  },
+  "initial_verdict": "FAIL",
+  "final_verdict": "PASS",
+  "journal_hits": [],
+  "journal_saved": null,
+  "run_dir": "results/eval_20261204_132148/06_sparse_dot_top__baseline__t0",
+  "events": [
+    {
+      "type": "initial_sim",
+      "verdict": "FAIL",
+      "output": "VERDICT: FAIL  (wall 0.04s)\n--- simulation output ---\n[FAIL] t=155000 vector #0 out_sum: got 561, expected -1908\n[FAIL] t=485000 vector #3 out_sum: got -2463, expected 2350\n[FAIL] t=585000 vector #4 out_sum: got -1530, expected -1976\n[FAIL] t=825000 vector #5 out_sum: got -21869, expected -5509\n[FAIL] t=975000 vector #6 out_sum: got 7791, expected -328\n[FAIL] t=1145000 vector #7 out_sum: got -15948, expected 4157\n[FAIL] t=1325000 vector #8 out_sum: got 6454, expected 12874\n[FAIL] t=1375000 vector #9 out_sum: got -13348, expected -11354\nTEST FAILED (46 errors, 50 vectors checked)\ntb/tb_sparse_dot_top.v:98: $finish called at 6630000 (1ps)"
+    },
+    {
+      "type": "llm_text",
+      "step": 1,
+      "text": "The gate now has a latency of 2 cycles, but the operand delay line in `sparse_dot_top` is only 1 stage deep. As a result, `a` and `b` reach `dot_acc` one cycle too early. The fix is to add a second delay stage.\n\n`out_nnz` is not reported as failing. It is computed from `g_keep`, `g_valid` and `g_last`, which are all aligned with each other. The sum errors come from the misaligned `a` and `b`.\n\nThe gate timing works out as follows:\n- An input at cycle 0 gives `v1`, `s1` and `t1` at cycle 1.\n- `g_valid` and `g_keep` are then valid at cycle 2.\n- `a_d1` is valid at cycle 1, so a second stage is needed to get `a` and `b` to cycle 2.\n\nThe patch adds `a_d2` and `b_d2` and feeds them to the MAC in place of `a_d1` and `b_d1`."
+    },
+    {
+      "type": "tool",
+      "step": 1,
+      "name": "edit_file",
+      "input": {
+        "path": "rtl/sparse_dot_top.v",
+        "old_text": "    reg signed [7:0] a_d1, b_d1;\n    always @(posedge clk) begin\n        a_d1 <= a;\n        b_d1 <= b;\n    end\n\n    wire signed [7:0] a_gated = g_keep ? a_d1 : 8'sd0;",
+        "new_text": "    reg signed [7:0] a_d1, b_d1, a_d2, b_d2;\n    always @(posedge clk) begin\n        a_d1 <= a;\n        b_d1 <= b;\n        a_d2 <= a_d1;\n        b_d2 <= b_d1;\n    end\n\n    wire signed [7:0] a_gated = g_keep ? a_d2 : 8'sd0;"
+      },
+      "output": "edited rtl/sparse_dot_top.v (7 line(s) -> 9 line(s))",
+      "is_error": false
+    },
+    {
+      "type": "tool",
+      "step": 1,
+      "name": "edit_file",
+      "input": {
+        "path": "rtl/sparse_dot_top.v",
+        "old_text": ".a(a_gated), .b(b_d1),",
+        "new_text": ".a(a_gated), .b(b_d2),"
+      },
+      "output": "edited rtl/sparse_dot_top.v (1 line(s) -> 1 line(s))",
+      "is_error": false
+    }
+  ],
+  "heldout_ok": true
+}

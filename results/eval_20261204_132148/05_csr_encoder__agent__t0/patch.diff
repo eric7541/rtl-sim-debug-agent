@@ -1,0 +1,11 @@
+--- a/rtl/csr_encoder.v
++++ b/rtl/csr_encoder.v
+@@ -45,7 +45,7 @@
+                 nnz_total <= nnz_next;
+                 col       <= in_last ? {CW{1'b0}} : col + 1'b1;
+                 if (in_last)
+-                    row_ptr <= nnz_total;
++                    row_ptr <= nnz_next;
+             end
+         end
+     end

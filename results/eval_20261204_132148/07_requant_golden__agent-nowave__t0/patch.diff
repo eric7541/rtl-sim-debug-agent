@@ -1,0 +1,22 @@
+--- a/rtl/requant.v
++++ b/rtl/requant.v
+@@ -18,7 +18,7 @@
+     reg               v1;
+ 
+     // stage 2: round to nearest, then saturate to int8
+-    wire signed [23:0] rounded = (p + HALF) >>> S;
++    wire signed [23:0] rounded = (p + HALF - 24'sd1 + $signed({23'b0, p[S]})) >>> S;
+ 
+     always @(posedge clk or negedge rst_n) begin
+         if (!rst_n) begin
+@@ -31,8 +31,8 @@
+             if (v1) begin
+                 if (rounded > 24'sd127)
+                     y <= 8'sd127;
+-                else if (rounded < -24'sd128)
+-                    y <= -8'sd128;
++                else if (rounded < -24'sd127)
++                      y <= -8'sd127;
+                 else
+                     y <= rounded[7:0];
+             end

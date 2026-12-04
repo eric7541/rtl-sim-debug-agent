@@ -27,7 +27,8 @@ evidence; do not stack speculative edits.
 4. When the simulation passes, call finish. If you run out of ideas, call finish with status 'not_fixed'.
 
 Rules:
-- The testbench and the design-intent document define correct behaviour. Testbench files are read-only.
+- The testbench, its golden data and the design-intent document define correct behaviour. Testbench \
+and test-data files are read-only.
 - Fix the root cause in a way that is correct for all inputs. Never special-case the stimulus of this \
 particular test, and never weaken functionality to make the check pass.
 - If the evidence shows that the testbench or the spec is wrong rather than the RTL, do not force the \
@@ -104,6 +105,7 @@ def heldout_check(box: ToolBox, project: Project) -> tuple[int, int] | tuple[Non
     """Re-run the testbench with stimulus the LLM never saw (different seeds, longer runs)."""
     if not project.heldout_args:
         return None, None
+    box.ws.add_heldout_data()
     ok = 0
     for args in project.heldout_args:
         if box.simulate(extra_args=list(args) + ["+novcd"], count=False).passed:
@@ -158,8 +160,8 @@ def run_agent(
         ev.append({"type": "journal_retrieval", "ids": res.journal_hits, "text": hits_text})
 
     spec = project.spec_text().strip()
-    files = "\n".join([f"  {f}   (RTL, editable)" for f in project.rtl] +
-                      [f"  {f}   (testbench, read-only)" for f in project.tb])
+    files = "\n".join(f"  {f}   ({ws.role(f)})"
+                      for f in project.rtl + project.rtl_data + project.tb + project.data)
     first_msg = (
         f"Project: {project.name}\n\nFiles in the working copy:\n{files}\n\n"
         + (f"Design intent (from the designer):\n{spec}\n\n" if spec else "")

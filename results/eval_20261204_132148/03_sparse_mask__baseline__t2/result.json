@@ -1,0 +1,53 @@
+{
+  "project": "03_sparse_mask",
+  "mode": "baseline",
+  "model": "claude-sonnet-5-5",
+  "status": "submitted",
+  "verified": true,
+  "heldout_passed": 3,
+  "heldout_total": 3,
+  "steps": 1,
+  "sim_runs": 0,
+  "probes": 0,
+  "edits": 1,
+  "input_tokens": 3861,
+  "output_tokens": 289,
+  "cost_usd": 0.010612,
+  "wall_s": 3.067904472351074,
+  "stop_reason": "patch_applied",
+  "diff": "--- a/rtl/sparse_mask.v\n+++ b/rtl/sparse_mask.v\n@@ -9,7 +9,7 @@\n     input                    rst_n,\n     input                    in_valid,\n     input                    in_last,\n-    input  [W-1:0]           in_score,\n+    input  signed [W-1:0]    in_score,\n     input  signed [W-1:0]    threshold,\n     output reg               out_valid,\n     output reg               out_keep,\n",
+  "finish": {
+    "status": "submitted",
+    "root_cause": "in_score is declared unsigned, so the comparison with threshold is evaluated as unsigned; negative scores are wrongly kept. Declare in_score signed."
+  },
+  "initial_verdict": "FAIL",
+  "final_verdict": "PASS",
+  "journal_hits": [],
+  "journal_saved": null,
+  "run_dir": "results/eval_20261204_132148/03_sparse_mask__baseline__t2",
+  "events": [
+    {
+      "type": "initial_sim",
+      "verdict": "FAIL",
+      "output": "VERDICT: FAIL  (wall 0.04s)\n--- simulation output ---\n[FAIL] t=775000 out_keep: got 1, expected 0 (idx=2 score=-47 threshold=1)\n[FAIL] t=785000 out_keep: got 1, expected 0 (idx=3 score=-26 threshold=1)\n[FAIL] t=795000 out_keep: got 1, expected 0 (idx=4 score=-43 threshold=1)\n[FAIL] t=815000 out_keep: got 1, expected 0 (idx=6 score=-33 threshold=1)\n[FAIL] t=815000 row_nnz: got 7, expected 3\n[FAIL] t=835000 out_keep: got 1, expected 0 (idx=0 score=-79 threshold=18)\n[FAIL] t=845000 out_keep: got 1, expected 0 (idx=1 score=-106 threshold=18)\n[FAIL] t=855000 out_keep: got 1, expected 0 (idx=2 score=-11 threshold=18)\nTEST FAILED (349 errors in 832 checks)\ntb/tb_sparse_mask.v:104: $finish called at 8350000 (1ps)"
+    },
+    {
+      "type": "llm_text",
+      "step": 1,
+      "text": "The `in_score` port is declared `input [W-1:0] in_score`, so it is unsigned. The compare `in_score >= threshold` is therefore unsigned, because one operand is unsigned. That is why negative scores are kept when they shouldn't be. The fix is to declare `in_score` as signed."
+    },
+    {
+      "type": "tool",
+      "step": 1,
+      "name": "edit_file",
+      "input": {
+        "path": "rtl/sparse_mask.v",
+        "old_text": "    input  [W-1:0]           in_score,",
+        "new_text": "    input  signed [W-1:0]    in_score,"
+      },
+      "output": "edited rtl/sparse_mask.v (1 line(s) -> 1 line(s))",
+      "is_error": false
+    }
+  ],
+  "heldout_ok": true
+}

@@ -5,3 +5,8 @@ __pycache__/
 rtlagent_results.zip
 .env
 *.key
+runs/
+*.orig
+demo_journal.jsonl
+.DS_Store
+rtlagent_results_v2.zip

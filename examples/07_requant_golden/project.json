@@ -1,0 +1,11 @@
+{
+  "name": "07_requant_golden",
+  "rtl": ["rtl/requant.v"],
+  "tb": ["tb/tb_requant.v"],
+  "data": ["tb/vectors/in.hex", "tb/vectors/exp.hex"],
+  "heldout_data": ["tb/vectors/in_b.hex", "tb/vectors/exp_b.hex", "tb/vectors/in_c.hex", "tb/vectors/exp_c.hex"],
+  "top": "tb",
+  "spec": "spec.md",
+  "sim_args": ["+set=0"],
+  "heldout_args": [["+set=1"], ["+set=2"]]
+}

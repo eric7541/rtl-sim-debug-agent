@@ -1,0 +1,124 @@
+== 07_requant_golden: reproducing the failure ==
+      VERDICT: FAIL  (wall 0.03s)
+      --- simulation output ---
+      [FAIL] t=195000 sample 13: got -128, expected -127
+      TEST FAILED (stopped at first mismatch; 13 samples matched before it)
+      tb/tb_requant.v:26: $finish called at 195000 (1ps)
+[step 1] tool: read_file {"path": "rtl/requant.v"}
+      rtl/requant.v (RTL, editable; lines 1-41 of 41)
+         1  // Requantisation stage after the attention MAC:  y = clip(round(x * M / 2^S)).
+         2  // Must be bit-exact with the software quantised model (see tb/vectors).
+         3  module requant #(
+         4      parameter [7:0] M = 8'd13,
+         5      parameter       S = 5
+         6  ) (
+         7      input                    clk,
+         8      input                    rst_n,
+         9      input                    in_valid,
+        10      input      signed [15:0] x,
+        11      output reg               out_valid,
+        12      output reg signed [7:0]  y
+        13  );
+      ... (28 more lines)
+[step 1] tool: read_file {"path": "tb/tb_requant.v"}
+      tb/tb_requant.v (testbench, read-only; lines 1-63 of 63)
+         1  `timescale 1ns/1ps
+         2  // Bit-exact check of requant against golden vectors exported from the software model.
+         3  // Like most vector-replay benches it stops at the first mismatch.
+         4  // plusargs: +set=<0|1|2> (vector set), +novcd
+         5  module tb;
+         6      localparam N = 2000;
+         7      reg               clk = 0, rst_n = 0;
+         8      reg               in_valid = 0;
+         9      reg signed [15:0] x = 0;
+        10      wire              out_valid;
+        11      wire signed [7:0] y;
+        12  
+        13      requant dut (.clk(clk), .rst_n(rst_n), .in_valid(in_valid), .x(x), .out_valid(out_valid), .y(y));
+      ... (50 more lines)
+[step 2] tool: read_file {"path": "tb/vectors/in.hex", "start_line": 1, "end_line": 40}
+      tb/vectors/in.hex (test data, read-only; lines 1-40 of 2000)
+         1  ff6e
+         2  ff05
+         3  00f8
+         4  0128
+         5  00db
+         6  ff2c
+         7  ff1b
+         8  0108
+         9  0117
+        10  ffb8
+        11  0128
+        12  016b
+        13  ff06
+      ... (27 more lines)
+[step 2] tool: read_file {"path": "tb/vectors/exp.hex", "start_line": 1, "end_line": 40}
+      tb/vectors/exp.hex (test data, read-only; lines 1-40 of 2000)
+         1  c5
+         2  9a
+         3  65
+         4  78
+         5  59
+         6  aa
+         7  a3
+         8  6b
+         9  71
+        10  e3
+        11  78
+        12  7f
+        13  9a
+      ... (27 more lines)
+[step 3] tool: edit_file {"path": "rtl/requant.v", "old_text": "                else if (rounded < -24'sd128)\n                    y <= -8'sd128;", "new_text": "                else if (rounded < -24'sd127)\n                    y <= -8'sd127;"}
+      edited rtl/requant.v (2 line(s) -> 2 line(s))
+[step 3] tool: run_simulation {}
+      VERDICT: FAIL  (wall 0.03s)
+      --- simulation output ---
+      [FAIL] t=595000 sample 51: got 85, expected 84
+      TEST FAILED (stopped at first mismatch; 51 samples matched before it)
+      tb/tb_requant.v:26: $finish called at 595000 (1ps)
+[step 4] tool: read_file {"path": "tb/vectors/in.hex", "start_line": 52, "end_line": 52}
+      tb/vectors/in.hex (test data, read-only; lines 52-52 of 2000)
+        52  00d0
+[step 5] tool: edit_file {"path": "rtl/requant.v", "old_text": "    wire signed [23:0] rounded = (p + HALF) >>> S;", "new_text": "    wire tie = (p[S-1:0] == HALF[S-1:0]);\n    wire signed [23:0] rnd_up = (p + HALF) >>> S;\n    wire signed [23:0] rounded = tie ? (rnd_up & ~24'sd1) : rnd_up;"}
+      edited rtl/requant.v (1 line(s) -> 3 line(s))
+[step 5] tool: run_simulation {}
+      VERDICT: PASS  (wall 0.05s)
+      --- simulation output ---
+      TEST PASSED (2000 samples bit-exact)
+      tb/tb_requant.v:61: $finish called at 21520000 (1ps)
+[step 6] tool: finish 
+      session closed; the harness will now verify the result independently.
+
+== harness verification ==
+  LLM claims: fixed   |   visible testbench: PASS
+  held-out stimulus (never shown to the LLM): 2/2 passed
+
+== summary ==
+  6 LLM turn(s), 3 simulation(s), 0 waveform probe(s), 33955+1947 tokens, est. cost $0.087, 20s
+  patch:
+--- a/rtl/requant.v
++++ b/rtl/requant.v
+@@ -18,7 +18,9 @@
+     reg               v1;
+ 
+     // stage 2: round to nearest, then saturate to int8
+-    wire signed [23:0] rounded = (p + HALF) >>> S;
++    wire tie = (p[S-1:0] == HALF[S-1:0]);
++    wire signed [23:0] rnd_up = (p + HALF) >>> S;
++    wire signed [23:0] rounded = tie ? (rnd_up & ~24'sd1) : rnd_up;
+ 
+     always @(posedge clk or negedge rst_n) begin
+         if (!rst_n) begin
+@@ -31,8 +33,8 @@
+             if (v1) begin
+                 if (rounded > 24'sd127)
+                     y <= 8'sd127;
+-                else if (rounded < -24'sd128)
+-                    y <= -8'sd128;
++                else if (rounded < -24'sd127)
++                    y <= -8'sd127;
+                 else
+                     y <= rounded[7:0];
+             end
+
+  report: runs/20261204_133339_07_requant_golden_agent/report.md

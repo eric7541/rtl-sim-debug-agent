@@ -140,7 +140,7 @@ def main(argv=None) -> int:
             if ans == "y":
                 ws = Workspace.__new__(Workspace)          # re-open the existing working copy
                 ws.project, ws.dir = p, Path(r.run_dir) / "work"
-                ws.originals = {rel: (p.root / rel).read_text() for rel in p.rtl + p.tb}
+                ws.originals = {rel: (p.root / rel).read_text() for rel in p.rtl + p.rtl_data + p.tb}
                 done = ws.apply_back()
                 log(f"  patched: {', '.join(done)} (backups saved as *.orig)", "green")
         return 0 if r.verified else 2

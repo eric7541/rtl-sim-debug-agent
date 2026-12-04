@@ -1,0 +1,53 @@
+{
+  "project": "04_fxp_mac",
+  "mode": "baseline",
+  "model": "claude-sonnet-5-5",
+  "status": "submitted",
+  "verified": true,
+  "heldout_passed": 3,
+  "heldout_total": 3,
+  "steps": 1,
+  "sim_runs": 0,
+  "probes": 0,
+  "edits": 1,
+  "input_tokens": 2773,
+  "output_tokens": 435,
+  "cost_usd": 0.009896,
+  "wall_s": 4.226033926010132,
+  "stop_reason": "patch_applied",
+  "diff": "--- a/rtl/fxp_mac.v\n+++ b/rtl/fxp_mac.v\n@@ -12,7 +12,7 @@\n     output reg signed [AW-1:0]  out_sum\n );\n     reg  signed [AW-1:0] acc;\n-    wire        [15:0]   prod = a * b;\n+    wire signed [15:0]   prod = a * b;\n     wire signed [AW-1:0] sum  = acc + prod;\n \n     always @(posedge clk or negedge rst_n) begin\n",
+  "finish": {
+    "status": "submitted",
+    "root_cause": "prod is declared unsigned, so acc + prod zero-extends the 16-bit product instead of sign-extending it; negative products produce wrong sums."
+  },
+  "initial_verdict": "FAIL",
+  "final_verdict": "PASS",
+  "journal_hits": [],
+  "journal_saved": null,
+  "run_dir": "results/eval_20261204_132148/04_fxp_mac__baseline__t1",
+  "events": [
+    {
+      "type": "initial_sim",
+      "verdict": "FAIL",
+      "output": "VERDICT: FAIL  (wall 0.04s)\n--- simulation output ---\n[FAIL] t=315000 vector #3 out_sum: got 142312, expected 11240\n[FAIL] t=455000 vector #4 out_sum: got 323526, expected -4154\n[FAIL] t=495000 vector #5 out_sum: got 190196, expected -6412\n[FAIL] t=535000 vector #7 out_sum: got 63031, expected -2505\n[FAIL] t=675000 vector #8 out_sum: got 436375, expected -22377\n[FAIL] t=835000 vector #9 out_sum: got 280480, expected 18336\n[FAIL] t=955000 vector #10 out_sum: got 336948, expected 9268\n[FAIL] t=965000 vector #11 out_sum: got 63328, expected -2208\nTEST FAILED (54 errors in 543 checks)\ntb/tb_fxp_mac.v:72: $finish called at 5460000 (1ps)"
+    },
+    {
+      "type": "llm_text",
+      "step": 1,
+      "text": "The root cause is in how the RTL handles the product. `prod` is declared as an unsigned 16-bit wire (`wire [15:0] prod = a * b;`). In `acc + prod`, `prod` is unsigned, so the whole expression is evaluated as unsigned. `prod` is zero-extended to 24 bits instead of sign-extended, so negative products come out wrong.\n\nThis matches the log. Vectors 0 to 2 use only non-negative operands and pass. Vector 3 is the first with negative operands, and it is the first to fail.\n\nThe fix is to declare `prod` as `wire signed [15:0]`. The sum is then sign-extended correctly. The product of two signed 8-bit values fits in 16 bits, so no width change is needed."
+    },
+    {
+      "type": "tool",
+      "step": 1,
+      "name": "edit_file",
+      "input": {
+        "path": "rtl/fxp_mac.v",
+        "old_text": "wire        [15:0]   prod = a * b;",
+        "new_text": "wire signed [15:0]   prod = a * b;"
+      },
+      "output": "edited rtl/fxp_mac.v (1 line(s) -> 1 line(s))",
+      "is_error": false
+    }
+  ],
+  "heldout_ok": true
+}

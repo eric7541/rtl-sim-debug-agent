@@ -1,0 +1,60 @@
+{
+  "project": "07_requant_golden",
+  "mode": "baseline",
+  "model": "claude-sonnet-5-5",
+  "status": "submitted",
+  "verified": false,
+  "heldout_passed": null,
+  "heldout_total": null,
+  "steps": 1,
+  "sim_runs": 0,
+  "probes": 0,
+  "edits": 2,
+  "input_tokens": 2754,
+  "output_tokens": 1636,
+  "cost_usd": 0.021868,
+  "wall_s": 14.356288433074951,
+  "stop_reason": "patch_applied",
+  "diff": "--- a/rtl/requant.v\n+++ b/rtl/requant.v\n@@ -18,7 +18,7 @@\n     reg               v1;\n \n     // stage 2: round to nearest, then saturate to int8\n-    wire signed [23:0] rounded = (p + HALF) >>> S;\n+    wire signed [23:0] rounded = (p[23] ? (p + HALF - 24'sd1) : (p + HALF)) >>> S;\n \n     always @(posedge clk or negedge rst_n) begin\n         if (!rst_n) begin\n@@ -31,8 +31,8 @@\n             if (v1) begin\n                 if (rounded > 24'sd127)\n                     y <= 8'sd127;\n-                else if (rounded < -24'sd128)\n-                    y <= -8'sd128;\n+                else if (rounded < -24'sd127)\n+                    y <= -8'sd127;\n                 else\n                     y <= rounded[7:0];\n             end\n",
+  "finish": {
+    "status": "submitted",
+    "root_cause": "Output clipping range was -128..127, but the golden vectors use a symmetric range -127..127 (got -128, expected -127). Tie rounding is also made symmetric (half away from zero) to match a symmetric software quantiser. I could not see the vectors, so the tie rule is a guess."
+  },
+  "initial_verdict": "FAIL",
+  "final_verdict": "FAIL",
+  "journal_hits": [],
+  "journal_saved": null,
+  "run_dir": "results/eval_20261204_132148/07_requant_golden__baseline__t1",
+  "events": [
+    {
+      "type": "initial_sim",
+      "verdict": "FAIL",
+      "output": "VERDICT: FAIL  (wall 0.04s)\n--- simulation output ---\n[FAIL] t=195000 sample 13: got -128, expected -127\nTEST FAILED (stopped at first mismatch; 13 samples matched before it)\ntb/tb_requant.v:26: $finish called at 195000 (1ps)"
+    },
+    {
+      "type": "tool",
+      "step": 1,
+      "name": "edit_file",
+      "input": {
+        "path": "rtl/requant.v",
+        "old_text": "(p + HALF) >>> S;",
+        "new_text": "(p[23] ? (p + HALF - 24'sd1) : (p + HALF)) >>> S;"
+      },
+      "output": "edited rtl/requant.v (1 line(s) -> 1 line(s))",
+      "is_error": false
+    },
+    {
+      "type": "tool",
+      "step": 1,
+      "name": "edit_file",
+      "input": {
+        "path": "rtl/requant.v",
+        "old_text": "else if (rounded < -24'sd128)\n                    y <= -8'sd128;",
+        "new_text": "else if (rounded < -24'sd127)\n                    y <= -8'sd127;"
+      },
+      "output": "edited rtl/requant.v (2 line(s) -> 2 line(s))",
+      "is_error": false
+    }
+  ],
+  "heldout_ok": null
+}

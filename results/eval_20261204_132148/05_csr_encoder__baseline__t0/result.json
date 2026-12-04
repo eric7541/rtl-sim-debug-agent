@@ -1,0 +1,53 @@
+{
+  "project": "05_csr_encoder",
+  "mode": "baseline",
+  "model": "claude-sonnet-5-5",
+  "status": "submitted",
+  "verified": true,
+  "heldout_passed": 3,
+  "heldout_total": 3,
+  "steps": 1,
+  "sim_runs": 0,
+  "probes": 0,
+  "edits": 1,
+  "input_tokens": 3713,
+  "output_tokens": 337,
+  "cost_usd": 0.010796,
+  "wall_s": 10.197011947631836,
+  "stop_reason": "patch_applied",
+  "diff": "--- a/rtl/csr_encoder.v\n+++ b/rtl/csr_encoder.v\n@@ -45,7 +45,7 @@\n                 nnz_total <= nnz_next;\n                 col       <= in_last ? {CW{1'b0}} : col + 1'b1;\n                 if (in_last)\n-                    row_ptr <= nnz_total;\n+                    row_ptr <= nnz_next;\n             end\n         end\n     end\n",
+  "finish": {
+    "status": "submitted",
+    "root_cause": "row_ptr was loaded with nnz_total (count before the current element), omitting the last element of the row if it is non-zero; should use nnz_next."
+  },
+  "initial_verdict": "FAIL",
+  "final_verdict": "PASS",
+  "journal_hits": [],
+  "journal_saved": null,
+  "run_dir": "results/eval_20261204_132148/05_csr_encoder__baseline__t0",
+  "events": [
+    {
+      "type": "initial_sim",
+      "verdict": "FAIL",
+      "output": "VERDICT: FAIL  (wall 0.73s)\n--- simulation output ---\n[FAIL] t=685000 row 4 row_ptr: got 17, expected 18\n[FAIL] t=1025000 row 3 row_ptr: got 8, expected 9\n[FAIL] t=1115000 row 4 row_ptr: got 10, expected 11\n[FAIL] t=1505000 row 6 row_ptr: got 17, expected 18\n[FAIL] t=1685000 row 0 row_ptr: got 2, expected 3\n[FAIL] t=1795000 row 1 row_ptr: got 6, expected 7\n[FAIL] t=1855000 row 2 row_ptr: got 9, expected 10\n[FAIL] t=1945000 row 0 row_ptr: got 0, expected 1\nTEST FAILED (28 errors in 851 checks)\ntb/tb_csr_encoder.v:105: $finish called at 8540000 (1ps)"
+    },
+    {
+      "type": "llm_text",
+      "step": 1,
+      "text": "The bug is in `row_ptr`. It is loaded with `nnz_total`, which doesn't include the last element of the row. It should be loaded with `nnz_next`.\n\nThis explains the log. When the last element of a row is non-zero, `row_ptr` comes out one too low. When the last element is zero, `nnz_next` equals `nnz_total`, so the value is correct.\n\nThe fix is to change `row_ptr <= nnz_total` to `row_ptr <= nnz_next`."
+    },
+    {
+      "type": "tool",
+      "step": 1,
+      "name": "edit_file",
+      "input": {
+        "path": "rtl/csr_encoder.v",
+        "old_text": "row_ptr <= nnz_total;",
+        "new_text": "row_ptr <= nnz_next;"
+      },
+      "output": "edited rtl/csr_encoder.v (1 line(s) -> 1 line(s))",
+      "is_error": false
+    }
+  ],
+  "heldout_ok": true
+}

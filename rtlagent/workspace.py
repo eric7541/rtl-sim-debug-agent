@@ -19,6 +19,9 @@ class Project:
     root: Path
     rtl: list[str]                       # paths relative to root (editable by the agent)
     tb: list[str]                        # paths relative to root (read-only for the agent)
+    rtl_data: list[str] = field(default_factory=list)      # design data, e.g. LUT .mem files (editable)
+    data: list[str] = field(default_factory=list)          # test data, e.g. golden vectors (read-only)
+    heldout_data: list[str] = field(default_factory=list)  # copied in only for the held-out check
     top: str = "tb"
     spec: str | None = None              # optional design-intent document
     sim_args: list[str] = field(default_factory=list)
@@ -47,6 +50,8 @@ class Project:
         return Project(
             name=cfg.get("name", root.name), root=root,
             rtl=expand(cfg["rtl"]), tb=expand(cfg["tb"]), top=cfg.get("top", "tb"),
+            rtl_data=expand(cfg.get("rtl_data", [])), data=expand(cfg.get("data", [])),
+            heldout_data=expand(cfg.get("heldout_data", [])),
             spec=cfg.get("spec"), sim_args=cfg.get("sim_args", []),
             heldout_args=cfg.get("heldout_args", []), timeout_s=cfg.get("timeout_s", 60),
         )
@@ -96,7 +101,7 @@ class Workspace:
         self.dir = Path(run_dir) / "work"
         self.dir.mkdir(parents=True, exist_ok=True)
         self.originals: dict[str, str] = {}
-        for rel in project.rtl + project.tb:
+        for rel in project.rtl + project.tb + project.rtl_data + project.data:
             dst = self.dir / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(project.root / rel, dst)
@@ -105,7 +110,29 @@ class Workspace:
 
     @property
     def sources(self) -> list[str]:
+        """Files handed to the compiler (data files are loaded by the design at run time)."""
         return self.project.rtl + self.project.tb
+
+    @property
+    def editable(self) -> list[str]:
+        return self.project.rtl + self.project.rtl_data
+
+    def role(self, rel: str) -> str:
+        p = self.project
+        if rel in p.rtl:
+            return "RTL, editable"
+        if rel in p.rtl_data:
+            return "design data, editable"
+        if rel in p.data:
+            return "test data, read-only"
+        return "testbench, read-only"
+
+    def add_heldout_data(self) -> None:
+        """Bring in data the LLM must not see before it has finished (held-out vectors)."""
+        for rel in self.project.heldout_data:
+            dst = self.dir / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(self.project.root / rel, dst)
 
     def _resolve(self, rel: str) -> str:
         rel = rel.strip().lstrip("./")
@@ -122,17 +149,20 @@ class Workspace:
         lo = max(1, start or 1)
         hi = min(len(lines), end or len(lines))
         body = "\n".join(f"{i:4d}  {lines[i - 1]}" for i in range(lo, hi + 1))
-        role = "RTL, editable" if rel in self.project.rtl else "testbench, read-only"
-        return f"{rel} ({role}; lines {lo}-{hi} of {len(lines)})\n{body}"
+        if end is None and hi - lo + 1 > 400:          # long data files: page through them
+            hi = lo + 399
+            body = "\n".join(f"{i:4d}  {lines[i - 1]}" for i in range(lo, hi + 1))
+            body += f"\n... (showing 400 lines; pass start_line/end_line for other parts)"
+        return f"{rel} ({self.role(rel)}; lines {lo}-{hi} of {len(lines)})\n{body}"
 
     def raw(self, rel: str) -> str:
         return (self.dir / self._resolve(rel)).read_text()
 
     def edit(self, rel: str, old_text: str, new_text: str) -> str:
         rel = self._resolve(rel)
-        if rel not in self.project.rtl:
+        if rel not in self.editable:
             raise EditError(
-                f"{rel} is part of the testbench and is read-only. If you believe the testbench "
+                f"{rel} is part of the testbench / test data and is read-only. If you believe the testbench "
                 f"or the spec is wrong, call finish with status='testbench_suspect' and explain."
             )
         path = self.dir / rel

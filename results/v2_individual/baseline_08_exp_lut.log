@@ -1,0 +1,42 @@
+== 08_exp_lut: one-shot baseline ==
+  root cause (LLM): Three ROM entries in exp_lut.mem are wrong (hand-edited/generator bugs): index 21 is 0x86 (should be 0x84=132), index 70 is 0x1c (should be 0x1d=29), and index 112 is 0x09 (should be 0x08, non-monotonic).
+      edited rtl/exp_lut.mem (1 line(s) -> 1 line(s))
+      edited rtl/exp_lut.mem (1 line(s) -> 1 line(s))
+      edited rtl/exp_lut.mem (1 line(s) -> 1 line(s))
+  visible testbench after the one-shot patch: PASS
+  held-out stimulus: 3/3 passed
+
+== summary ==
+  1 LLM turn(s), 0 simulation(s), 0 waveform probe(s), 3984+1015 tokens, est. cost $0.018, 8s
+  patch:
+--- a/rtl/exp_lut.mem
++++ b/rtl/exp_lut.mem
+@@ -20,7 +20,7 @@
+ 91 // 018
+ 8d // 019
+ 88 // 020
+-86 // 021
++84 // 021
+ 80 // 022
+ 7c // 023
+ 78 // 024
+@@ -69,7 +69,7 @@
+ 1f // 067
+ 1e // 068
+ 1e // 069
+-1c // 070
++1d // 070
+ 1c // 071
+ 1b // 072
+ 1a // 073
+@@ -111,7 +111,7 @@
+ 08 // 109
+ 08 // 110
+ 08 // 111
+-09 // 112
++08 // 112
+ 07 // 113
+ 07 // 114
+ 07 // 115
+
+  report: runs/20261204_133430_08_exp_lut_baseline/report.md

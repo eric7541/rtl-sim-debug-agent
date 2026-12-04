@@ -34,10 +34,11 @@ def selfcheck(examples_dir: str | Path, log: Console | None = None) -> bool:
             ws = Workspace(p, tmp)
             buggy = run_sim(ws.dir, ws.sources, p.top, p.sim_args + ["+novcd"], p.timeout_s)
             golden_dir = p.root / "golden"
-            for rel in p.rtl:
+            for rel in p.rtl + p.rtl_data:
                 g = golden_dir / Path(rel).name
                 if g.exists():
                     shutil.copyfile(g, ws.dir / rel)
+            ws.add_heldout_data()
             runs = [p.sim_args] + p.heldout_args
             golden = [run_sim(ws.dir, ws.sources, p.top, list(a) + ["+novcd"], p.timeout_s).passed for a in runs]
         ok = (buggy.verdict == "FAIL") and all(golden)
@@ -116,7 +117,7 @@ def summarise(rows: list[dict], modes) -> dict:
 
 def render_markdown(rows, summary, model, trials) -> str:
     lines = [f"# Benchmark summary", "", f"Model: `{model}`, trials per case: {trials}. "
-             "'visible' = the testbench the LLM saw; 'held-out' = same testbench, unseen seeds, 10x longer.", "",
+             "'visible' = the testbench the LLM saw; 'held-out' = same testbench with unseen seeds (10x longer) or unseen vector sets.", "",
              "| mode | runs | visible pass | held-out pass | LLM turns | sim runs | probes | tokens in/out | wall s | cost $ |",
              "|---|---|---|---|---|---|---|---|---|---|"]
     for mode, s in summary.items():

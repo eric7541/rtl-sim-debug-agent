@@ -1,0 +1,23 @@
+== 07_requant_golden: one-shot baseline ==
+  root cause (LLM): The golden software model clips symmetrically to [-127, 127], but the RTL saturates to the full int8 range [-128, 127]. For sample 13 the model expects -127 and the RTL outputs -128.
+      edited rtl/requant.v (2 line(s) -> 2 line(s))
+  visible testbench after the one-shot patch: FAIL
+
+== summary ==
+  1 LLM turn(s), 0 simulation(s), 0 waveform probe(s), 2754+1124 tokens, est. cost $0.017, 11s
+  patch:
+--- a/rtl/requant.v
++++ b/rtl/requant.v
+@@ -31,8 +31,8 @@
+             if (v1) begin
+                 if (rounded > 24'sd127)
+                     y <= 8'sd127;
+-                else if (rounded < -24'sd128)
+-                    y <= -8'sd128;
++                else if (rounded < -24'sd127)
++                    y <= -8'sd127;
+                 else
+                     y <= rounded[7:0];
+             end
+
+  report: runs/20261204_133402_07_requant_golden_baseline/report.md
