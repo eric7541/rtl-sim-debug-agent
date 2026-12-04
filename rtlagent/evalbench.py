@@ -64,7 +64,6 @@ def run_eval(examples_dir, llm, out_dir, modes=MODES, trials=1, only=None, max_s
                     if mode == "baseline":
                         r = run_baseline(p, llm, run_dir, log=quiet)
                     else:
-                        # the journal is switched off here so that cases cannot leak into each other
                         r = run_agent(p, llm, run_dir, journal=None, max_steps=max_steps,
                                       use_waveform=(mode == "agent"), log=quiet)
                     row = r.to_json()

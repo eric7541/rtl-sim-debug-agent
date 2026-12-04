@@ -1,8 +1,4 @@
-"""The closed-loop debugging agent.
-
-LLM proposes -> harness executes (simulate / probe waveform / edit) -> LLM observes -> ...
-The final verdict always comes from the harness, never from the LLM's own claim.
-"""
+"""The closed-loop debugging agent."""
 from __future__ import annotations
 
 import json
@@ -134,7 +130,6 @@ def run_agent(
     res = RunResult(project=project.name, mode=mode, model=llm.model, run_dir=str(run_dir))
     ev = res.events
 
-    # ---- reproduce the failure (harness, no LLM) ---------------------------------------------
     log(f"== {project.name}: reproducing the failure ==", "bold")
     first = box.simulate()
     res.initial_verdict = first.verdict
@@ -147,7 +142,6 @@ def run_agent(
         log("simulation already passes; nothing to debug.", "green")
         return res
 
-    # ---- memory: retrieve similar past bugs ---------------------------------------------------
     hits_text = ""
     if journal is not None:
         query = " ".join(first.fail_lines[:6]) + " " + project.name + " " + project.spec_text()[:600]
@@ -174,7 +168,6 @@ def run_agent(
     messages: list[dict] = [{"role": "user", "content": first_msg}]
     tools = tool_schemas(use_waveform=use_waveform, use_journal=journal is not None)
 
-    # ---- the loop ----------------------------------------------------------------------------
     nudges = 0
     while res.steps < max_steps and box.finished is None:
         res.steps += 1
@@ -216,7 +209,6 @@ def run_agent(
     if not res.stop_reason:
         res.stop_reason = "finish" if box.finished is not None else "max_steps"
 
-    # ---- independent verification by the harness ---------------------------------------------
     res.finish = box.finished or {}
     res.status = res.finish.get("status", "no_finish")
     res.diff = ws.diff()
@@ -237,7 +229,6 @@ def run_agent(
         log(f"  held-out stimulus (never shown to the LLM): {res.heldout_passed}/{res.heldout_total} passed",
             "green" if res.heldout_ok else "red")
 
-    # ---- memory: store only harness-verified lessons -----------------------------------------
     if journal is not None and save_to_journal and res.verified and res.heldout_ok is not False and res.finish:
         entry = journal.add({
             "project": project.name,

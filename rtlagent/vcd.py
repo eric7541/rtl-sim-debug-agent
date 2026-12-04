@@ -1,8 +1,4 @@
-"""Minimal dependency-free VCD reader and waveform query.
-
-The point of this module is to let the LLM *ask questions about the waveform*
-(which signals, which time window) instead of receiving a multi-megabyte dump.
-"""
+"""Minimal dependency-free VCD reader and waveform query."""
 from __future__ import annotations
 
 import bisect
@@ -37,13 +33,11 @@ class VCD:
         self.end_time = 0
         self._parse()
 
-    # ------------------------------------------------------------------ parsing
     def _parse(self) -> None:
         tokens = Path(self.path).read_text(errors="replace").split()
         by_id: dict[str, list[Signal]] = {}
         scope: list[str] = []
         i, n = 0, len(tokens)
-        # header
         while i < n:
             tok = tokens[i]
             if tok == "$scope":
@@ -72,7 +66,6 @@ class VCD:
                 i = tokens.index("$end", i) + 1
             else:
                 i += 1
-        # value changes
         now = 0
         while i < n:
             tok = tokens[i]
@@ -97,7 +90,6 @@ class VCD:
             else:                       # $dumpvars, $end, $dumpall ...
                 i += 1
 
-    # ------------------------------------------------------------------ queries
     def find(self, pattern: str) -> list[str]:
         """Names matching a glob pattern, a full name, or a hierarchical suffix."""
         if pattern in self.signals:

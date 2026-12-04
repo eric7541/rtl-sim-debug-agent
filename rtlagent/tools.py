@@ -140,7 +140,6 @@ class ToolBox:
         self._vcd: VCD | None = None
         self.finished: dict | None = None
 
-    # -------------------------------------------------------------- simulation
     def simulate(self, extra_args: list[str] | None = None, count: bool = True) -> SimResult:
         p = self.ws.project
         res = run_sim(self.ws.dir, self.ws.sources, top=p.top,
@@ -160,7 +159,6 @@ class ToolBox:
             self._vcd = VCD(self.last_sim.vcd_path)
         return self._vcd
 
-    # ---------------------------------------------------------------- dispatch
     def dispatch(self, name: str, args: dict) -> tuple[str, bool]:
         """Returns (result text, is_error)."""
         try:

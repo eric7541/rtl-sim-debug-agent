@@ -1,10 +1,4 @@
-"""Persistent bug journal: the agent's long-term memory across debugging sessions.
-
-Every harness-verified fix is stored as one JSON line (symptom, root cause, fix,
-lesson). At the start of a new session the most similar past entries are
-listed in the first prompt (lexically pre-ranked), and the LLM decides which of them are
-relevant; it can open any entry in full with the search_journal tool.
-"""
+"""Persistent bug journal: the agent's long-term memory across debugging sessions."""
 from __future__ import annotations
 
 import json

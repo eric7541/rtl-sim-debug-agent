@@ -1,9 +1,4 @@
-"""One-shot baseline: what you get by pasting everything into a chatbot once.
-
-The LLM sees the same spec, sources and failure log as the agent, but has no
-simulator, no waveform access and no second attempt. Its patch is applied and
-then checked by the same harness.
-"""
+"""One-shot baseline: what you get by pasting everything into a chatbot once."""
 from __future__ import annotations
 
 import json
@@ -61,8 +56,6 @@ def run_baseline(project: Project, llm, run_dir: str | Path, log: Console | None
     res.events.append({"type": "initial_sim", "verdict": first.verdict, "output": first.summary()})
 
     spec = project.spec_text().strip()
-    # Same starting information as a person would paste into a chat: all design files and the
-    # testbench in full; bulk test data (golden vectors) only by name and size.
     sources = "\n\n".join(
         f"===== {f} ({ws.role(f)}) =====\n{ws.raw(f)}"
         for f in project.rtl + project.rtl_data + project.tb)

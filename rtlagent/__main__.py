@@ -1,4 +1,4 @@
-"""Command line interface:  python -m rtlagent <command> ..."""
+"""Command line interface:  python -m rtlagent <command> ."""
 from __future__ import annotations
 
 import argparse

@@ -1,8 +1,4 @@
-"""A disposable working copy of the design.
-
-The agent never touches the user's files. All edits happen in a per-run copy;
-the result is a unified diff that the user can review and apply.
-"""
+"""A disposable working copy of the design."""
 from __future__ import annotations
 
 import difflib
@@ -169,7 +165,6 @@ class Workspace:
         text = path.read_text()
         count = text.count(old_text)
         if count == 0:
-            # tolerate differences in trailing whitespace / indentation of the quoted block
             fixed = _fuzzy_replace(text, old_text, new_text)
             if fixed is None:
                 raise EditError("old_text not found in the file. Re-read the file and quote it exactly.")

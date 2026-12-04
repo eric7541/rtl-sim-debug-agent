@@ -1,8 +1,4 @@
-"""Thin wrapper around Icarus Verilog (iverilog + vvp).
-
-The harness, not the LLM, decides whether a simulation passed: the verdict is
-derived from the simulator output with regular expressions.
-"""
+"""Thin wrapper around Icarus Verilog (iverilog + vvp)."""
 from __future__ import annotations
 
 import os
@@ -107,7 +103,6 @@ def run_sim(
         output += f"\n[harness] simulation killed after {timeout_s}s (possible hang / deadlock)"
         timed_out = True
 
-    # iverilog prints an informational line when the VCD is opened; it is not a failure.
     lines = [ln for ln in output.splitlines() if not ln.startswith("VCD info:")]
     output = "\n".join(lines)
     fail_lines = [ln for ln in lines if re.search(fail_re, ln)]

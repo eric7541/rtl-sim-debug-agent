@@ -1,9 +1,4 @@
-"""LLM back-ends.
-
-AnthropicLLM talks to the Claude Messages API (tool use).
-ScriptedLLM replays canned responses and exists only to test the harness
-without network access or an API key; it does not reason about anything.
-"""
+"""LLM back-ends."""
 from __future__ import annotations
 
 import os
@@ -11,7 +6,6 @@ from dataclasses import dataclass, field
 
 DEFAULT_MODEL = os.environ.get("RTLAGENT_MODEL", "claude-sonnet-5-5")
 
-# USD per million tokens (input, output); used only for a rough cost estimate.
 PRICES = {
     "claude-fable-5-2": (8.0, 40.0),
     "claude-opus-5-5": (4.0, 20.0),
@@ -75,7 +69,6 @@ class AnthropicLLM:
         resp = self.client.messages.create(**kwargs)
         return LLMResponse(
             blocks=[_to_dict(b) for b in resp.content],
-            # The content is passed back unchanged so that thinking blocks stay intact.
             raw_content=resp.content,
             stop_reason=resp.stop_reason or "",
             input_tokens=getattr(resp.usage, "input_tokens", 0) or 0,
