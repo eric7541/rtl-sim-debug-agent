@@ -187,7 +187,34 @@ pass, LLM turns, simulator runs, waveform probes, tokens and time:
   into a chat.
 
 The bug journal is switched off during `eval` so that cases cannot leak into each other.
-Results of my own runs are in `results/` and discussed in the report.
+
+### Results (claude-sonnet-5-5, 8 cases x 3 modes x 3 trials = 72 sessions)
+
+| | agent | agent-nowave | baseline |
+|---|---|---|---|
+| solved, cases 01-06 (18 runs) | 18/18 | 18/18 | 17/18 |
+| solved, case 07 (3 runs) | 3/3 | 3/3 | 0/3 |
+| solved, case 08 (3 runs) | 3/3 | 3/3 | 3/3 |
+| **solved, all (24 runs)** | **24/24** | **24/24** | **20/24** |
+| mean LLM turns | 3.58 | 3.17 | 1.00 |
+| mean simulator runs | 2.12 | 2.17 | 0 |
+| waveform probes (total) | 0 | n/a | n/a |
+| mean wall time | 10.9 s | 11.4 s | 6.6 s |
+| estimated cost per run | $0.043 | $0.037 | $0.013 |
+
+"Solved" = visible testbench and all held-out runs pass. What these numbers do and do not show:
+
+- On the readable bugs (01-06) a one-shot answer is as good as the agent and about three times
+  cheaper. The single baseline miss there was a formatting failure (the fix was described in
+  prose, no patch was submitted).
+- Case 07 is where the loop matters: the second mismatch only becomes visible after the first
+  is fixed, so the one-shot baseline failed 3/3 and the agent passed 3/3.
+- **The waveform tools were never called** in any session, so that feature is unvalidated on
+  this benchmark, and `agent` vs `agent-nowave` differences are noise.
+- In case 08 every mode also fixed the ROM entry that the visible test never reads, so the
+  held-out check did not catch anything a real model produced.
+
+Per-run records are in `results/`; the report discusses them.
 
 ## Repository layout
 
@@ -210,6 +237,8 @@ tests/           harness tests (no LLM, no network)
 
 ## Limitations (see the report for the measured ones)
 
+- In my evaluation the model never used the waveform tools; whether they help on larger designs
+  is untested.
 - Icarus Verilog only; SystemVerilog assertions, UVM and vendor IP are out of reach.
 - The benchmark designs are small (tens to ~150 lines). Success there does not show that the
   agent scales to a full accelerator. On cases 01-06 a one-shot answer without tools was enough
